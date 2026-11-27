@@ -2,7 +2,7 @@ import React from "react";
 import { useNavigate } from "react-router-dom";
 import { MessageSquare, Pencil, Home } from "lucide-react";
 
-function MyParentFeedback() {
+function Viewparentsfeedback() {
   const navigate = useNavigate();
 
   let feedback = null;
@@ -17,12 +17,13 @@ function MyParentFeedback() {
   const alreadyEdited =
     localStorage.getItem("parentFeedbackEdited") === "true";
 
-  if (!feedback) {
+  if (!feedback || typeof feedback !== "object") {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center bg-sky-50 p-5">
         <h2 className="text-xl font-bold text-gray-700">
           No Feedback Found
         </h2>
+
         <button
           onClick={() => navigate("/ParentsFeedback")}
           className="mt-4 bg-sky-600 text-white px-5 py-2 rounded-lg"
@@ -48,9 +49,11 @@ function MyParentFeedback() {
 
         <div className="text-center mb-8">
           <MessageSquare className="mx-auto text-sky-600" size={40} />
+
           <h1 className="text-3xl font-bold text-sky-800 mt-3">
             My Parent Feedback
           </h1>
+
           <p className="text-gray-500 mt-2">
             Your submitted feedback details
           </p>
@@ -83,18 +86,18 @@ function MyParentFeedback() {
         </h2>
 
         {questions.length === 0 ? (
-          <p className="text-gray-600">
-            Please submit your feedback again to display your answers.
-          </p>
+          <p className="text-gray-600">No questions found.</p>
         ) : (
           <div className="space-y-4">
             {questions.map((question, index) => (
               <div key={index} className="border rounded-xl p-4">
                 <p className="font-semibold text-gray-800">
-                  {index + 1}. {typeof question === "string"
+                  {index + 1}.{" "}
+                  {typeof question === "string"
                     ? question
                     : question?.question || `Question ${index + 1}`}
                 </p>
+
                 <p className="text-sky-700 mt-2">
                   Answer: {String(answers[index] ?? "Not answered")}
                 </p>
@@ -133,9 +136,10 @@ function MyParentFeedback() {
             Home
           </button>
         </div>
+
       </div>
     </div>
   );
 }
 
-export default MyParentFeedback;
+export default Viewparentsfeedback;
