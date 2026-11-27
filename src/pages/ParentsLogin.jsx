@@ -6,6 +6,8 @@ import {
   LogIn,
   Mail,
   Lock,
+  CheckCircle,
+  XCircle,
 } from "lucide-react";
 
 function ParentsLogin() {
@@ -15,6 +17,13 @@ function ParentsLogin() {
     email: "",
     password: "",
     studentRollNumber: "",
+  });
+
+  const [popup, setPopup] = useState({
+    show: false,
+    success: false,
+    message: "",
+    redirect: "",
   });
 
   const handleChange = (e) => {
@@ -27,18 +36,100 @@ function ParentsLogin() {
   const handleSubmit = (e) => {
     e.preventDefault();
 
-    if (
-      !formData.email ||
-      !formData.password ||
-      !formData.studentRollNumber
-    ) {
-      alert("Please fill in all details.");
+    const email = formData.email.trim().toLowerCase();
+    const rollNumber = formData.studentRollNumber.trim();
+    const password = formData.password.trim();
+
+    if (!email || !password || !rollNumber) {
+      setPopup({
+        show: true,
+        success: false,
+        message: "Please fill in all details.",
+        redirect: "",
+      });
       return;
     }
 
-    // Temporary frontend navigation.
-    // Django backend authentication will be added later.
-    navigate("/ParentsFeedback");
+    // Initial password must match Student Roll Number
+    if (password !== rollNumber) {
+      setPopup({
+        show: true,
+        success: false,
+        message:
+          "Invalid password! Your initial password is your Student Roll Number.",
+        redirect: "",
+      });
+      return;
+    }
+
+    try {
+      let feedbackData = JSON.parse(
+        localStorage.getItem("parentFeedback") || "[]"
+      );
+
+      if (!Array.isArray(feedbackData)) {
+        feedbackData = feedbackData ? [feedbackData] : [];
+      }
+
+      const existingFeedback = feedbackData.find((feedback) => {
+        return (
+          String(feedback.rollNumber || "").trim().toLowerCase() ===
+            rollNumber.toLowerCase() &&
+          String(feedback.email || "").trim().toLowerCase() === email
+        );
+      });
+
+      const loginData = {
+        email,
+        password,
+        rollNumber,
+      };
+
+      localStorage.setItem(
+        "parentLoginData",
+        JSON.stringify(loginData)
+      );
+
+      if (existingFeedback) {
+        setPopup({
+          show: true,
+          success: true,
+          message:
+            "Login successful! Your submitted feedback is available.",
+          redirect: "/UserDashboard",
+        });
+      } else {
+        setPopup({
+          show: true,
+          success: true,
+          message:
+            "Login successful! You can now submit your feedback.",
+          redirect: "/UserDashboard",
+        });
+      }
+    } catch (error) {
+      console.error("Login error:", error);
+
+      setPopup({
+        show: true,
+        success: false,
+        message: "Something went wrong. Please try again.",
+        redirect: "",
+      });
+    }
+  };
+
+  const handlePopupClose = () => {
+    if (popup.redirect) {
+      navigate(popup.redirect);
+    }
+
+    setPopup({
+      show: false,
+      success: false,
+      message: "",
+      redirect: "",
+    });
   };
 
   return (
@@ -116,6 +207,10 @@ function ParentsLogin() {
                 required
               />
             </div>
+
+            <p className="text-xs text-gray-500 mt-2">
+              Initial password is your Student Roll Number.
+            </p>
           </div>
 
           <div>
@@ -149,6 +244,47 @@ function ParentsLogin() {
         </p>
 
       </div>
+
+      {popup.show && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
+
+          <div className="bg-white w-full max-w-sm rounded-2xl shadow-2xl p-7 text-center">
+
+            {popup.success ? (
+              <CheckCircle
+                size={65}
+                className="text-green-500 mx-auto mb-4"
+              />
+            ) : (
+              <XCircle
+                size={65}
+                className="text-red-500 mx-auto mb-4"
+              />
+            )}
+
+            <h2 className="text-2xl font-bold text-gray-800 mb-3">
+              {popup.success ? "Success!" : "Login Failed!"}
+            </h2>
+
+            <p className="text-gray-600 mb-6">
+              {popup.message}
+            </p>
+
+            <button
+              onClick={handlePopupClose}
+              className={`w-full py-3 rounded-xl text-white font-semibold ${
+                popup.success
+                  ? "bg-blue-600 hover:bg-blue-700"
+                  : "bg-red-500 hover:bg-red-600"
+              }`}
+            >
+              OK
+            </button>
+
+          </div>
+        </div>
+      )}
+
     </div>
   );
 }

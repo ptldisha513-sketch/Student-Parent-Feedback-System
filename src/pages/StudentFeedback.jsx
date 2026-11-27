@@ -1,6 +1,12 @@
 import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { GraduationCap, ArrowLeft, Send } from "lucide-react";
+import {
+  GraduationCap,
+  ArrowLeft,
+  Send,
+  CheckCircle,
+  XCircle,
+} from "lucide-react";
 
 const questions = [
   {
@@ -48,15 +54,24 @@ const questions = [
 function StudentFeedback() {
   const navigate = useNavigate();
 
+  const loginData = JSON.parse(
+    localStorage.getItem("studentLoginData") || "null"
+  );
+
   const [student, setStudent] = useState({
     name: "",
     rollNumber: "",
     department: "",
-    semester: "",
+    semester: loginData?.semester || "",
   });
 
   const [answers, setAnswers] = useState({});
   const [suggestions, setSuggestions] = useState("");
+  const [popup, setPopup] = useState({
+    show: false,
+    success: false,
+    message: "",
+  });
 
   const handleStudentChange = (e) => {
     setStudent({
@@ -72,8 +87,23 @@ function StudentFeedback() {
     }));
   };
 
+  const showPopup = (success, message, redirect = false) => {
+    setPopup({ show: true, success, message });
+
+    if (redirect) {
+      setTimeout(() => {
+        navigate("/MyFeedback");
+      }, 1600);
+    }
+  };
+
   const handleSubmit = (e) => {
     e.preventDefault();
+
+    if (!loginData || !loginData.rollNumber || !loginData.email) {
+      showPopup(false, "Please login first.");
+      return;
+    }
 
     if (
       !student.name.trim() ||
@@ -81,28 +111,75 @@ function StudentFeedback() {
       !student.department.trim() ||
       !student.semester
     ) {
-      alert("Please fill in all student details.");
+      showPopup(false, "Please fill in all student details.");
+      return;
+    }
+
+    if (
+      student.rollNumber.trim().toLowerCase() !==
+      loginData.rollNumber.trim().toLowerCase()
+    ) {
+      showPopup(false, "Roll Number does not match your login details.");
+      return;
+    }
+
+    if (String(student.semester) !== String(loginData.semester)) {
+      showPopup(false, "Semester does not match your login details.");
       return;
     }
 
     if (Object.keys(answers).length !== 10) {
-      alert("Please answer all 10 questions.");
+      showPopup(false, "Please answer all 10 questions.");
+      return;
+    }
+
+    let existingData = JSON.parse(
+      localStorage.getItem("studentFeedback") || "[]"
+    );
+
+    // Support old single-object data also
+    if (!Array.isArray(existingData)) {
+      existingData = existingData.rollNumber ? [existingData] : [];
+    }
+
+    const alreadySubmitted = existingData.some(
+      (item) =>
+        item.rollNumber?.toLowerCase() ===
+          loginData.rollNumber.toLowerCase() &&
+        item.email?.toLowerCase() === loginData.email.toLowerCase()
+    );
+
+    if (alreadySubmitted) {
+      showPopup(false, "You have already submitted your feedback.");
       return;
     }
 
     const feedbackData = {
-      ...student,
+      name: student.name.trim(),
+      rollNumber: student.rollNumber.trim(),
+      email: loginData.email,
+      department: student.department.trim(),
+      semester: student.semester,
+      questions: questions.map((item) => item.question),
       answers,
-      suggestions,
+      suggestions: suggestions.trim(),
+      submittedAt: new Date().toISOString(),
     };
 
-    console.log("Student Feedback:", feedbackData);
+    existingData.push(feedbackData);
 
-    alert("Feedback form completed successfully!");
+    localStorage.setItem(
+      "studentFeedback",
+      JSON.stringify(existingData)
+    );
 
-    // Temporary frontend navigation.
-    // Django backend connection will be added later.
-    navigate("/MyFeedback");
+    localStorage.removeItem("studentFeedbackEdited");
+
+    showPopup(
+      true,
+      "Your feedback has been submitted successfully!",
+      true
+    );
   };
 
   return (
@@ -292,8 +369,52 @@ function StudentFeedback() {
         <p className="text-center text-slate-500 text-sm mt-6">
           Student & Parents Feedback Management System
         </p>
-
       </div>
+
+      {/* Custom Success / Error Popup */}
+      {popup.show && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4">
+          <div className="bg-white rounded-2xl shadow-2xl p-8 max-w-sm w-full text-center">
+
+            {popup.success ? (
+              <CheckCircle
+                size={75}
+                className="mx-auto text-green-500 mb-4"
+              />
+            ) : (
+              <XCircle
+                size={75}
+                className="mx-auto text-red-500 mb-4"
+              />
+            )}
+
+            <h2 className="text-2xl font-bold text-slate-800 mb-3">
+              {popup.success ? "Success!" : "Error!"}
+            </h2>
+
+            <p className="text-slate-600">
+              {popup.message}
+            </p>
+
+            {!popup.success && (
+              <button
+                type="button"
+                onClick={() =>
+                  setPopup({
+                    show: false,
+                    success: false,
+                    message: "",
+                  })
+                }
+                className="mt-6 bg-blue-600 hover:bg-blue-700 text-white px-8 py-2 rounded-lg font-semibold"
+              >
+                OK
+              </button>
+            )}
+
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -7,6 +7,7 @@ import {
   ArrowRight,
   ShieldCheck,
   BookOpen,
+  LockKeyhole,
 } from "lucide-react";
 
 function Home() {
@@ -89,6 +90,15 @@ function Home() {
                 className="flex items-center gap-2 border border-white/60 text-white px-6 py-3.5 rounded-xl font-bold hover:bg-white/10 transition"
               >
                 Parents Login
+                <ArrowRight size={19} />
+              </Link>
+
+              <Link
+                to="/AdminLogin"
+                className="flex items-center gap-2 bg-sky-300 text-blue-950 px-6 py-3.5 rounded-xl font-bold hover:bg-sky-200 transition shadow-lg"
+              >
+                <LockKeyhole size={19} />
+                Admin Login
                 <ArrowRight size={19} />
               </Link>
 
@@ -220,6 +230,9 @@ function Home() {
                 </Link>
                 <Link to="/ParentsLogin" className="hover:text-white">
                   Parents Login
+                </Link>
+                <Link to="/AdminLogin" className="hover:text-white">
+                  Admin Login
                 </Link>
               </div>
             </div>
