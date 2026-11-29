@@ -105,4 +105,5 @@ python manage.py runserver
 
 ## Purpose
 
-This project is developed as an academic project to improve the feedback collection and management process in colleges.
+This project is developed as an academic project to improve the feedback collection and management process in colleges.git add README.md
+
