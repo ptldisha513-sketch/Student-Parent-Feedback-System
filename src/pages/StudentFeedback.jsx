@@ -1,3 +1,4 @@
+
 import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
@@ -6,6 +7,10 @@ import {
   Send,
   CheckCircle,
   XCircle,
+  Star,
+  ShieldCheck,
+  MessageSquare,
+  Sparkles,
 } from "lucide-react";
 
 const questions = [
@@ -51,22 +56,37 @@ const questions = [
   },
 ];
 
+const ratingValues = {
+  A: 5,
+  B: 4,
+  C: 3,
+  D: 2,
+  E: 1,
+};
+
 function StudentFeedback() {
   const navigate = useNavigate();
 
-  const loginData = JSON.parse(
-    localStorage.getItem("studentLoginData") || "null"
-  );
+  let loginData = null;
+
+  try {
+    loginData = JSON.parse(
+      localStorage.getItem("studentLoginData") || "null"
+    );
+  } catch (error) {
+    console.error("Login data error:", error);
+  }
 
   const [student, setStudent] = useState({
     name: "",
-    rollNumber: "",
+    rollNumber: loginData?.rollNumber || "",
     department: "",
     semester: loginData?.semester || "",
   });
 
   const [answers, setAnswers] = useState({});
   const [suggestions, setSuggestions] = useState("");
+
   const [popup, setPopup] = useState({
     show: false,
     success: false,
@@ -74,10 +94,10 @@ function StudentFeedback() {
   });
 
   const handleStudentChange = (e) => {
-    setStudent({
-      ...student,
+    setStudent((prev) => ({
+      ...prev,
       [e.target.name]: e.target.value,
-    });
+    }));
   };
 
   const handleAnswerChange = (questionIndex, letter) => {
@@ -128,52 +148,89 @@ function StudentFeedback() {
       return;
     }
 
-    if (Object.keys(answers).length !== 10) {
+    if (Object.keys(answers).length !== questions.length) {
       showPopup(false, "Please answer all 10 questions.");
       return;
     }
 
-    let existingData = JSON.parse(
-      localStorage.getItem("studentFeedback") || "[]"
-    );
+    let existingData = [];
 
-    // Support old single-object data also
-    if (!Array.isArray(existingData)) {
-      existingData = existingData.rollNumber ? [existingData] : [];
+    try {
+      existingData = JSON.parse(
+        localStorage.getItem("studentFeedback") || "[]"
+      );
+
+      if (!Array.isArray(existingData)) {
+        existingData = existingData?.rollNumber
+          ? [existingData]
+          : [];
+      }
+    } catch (error) {
+      showPopup(false, "Unable to read existing feedback data.");
+      return;
     }
 
     const alreadySubmitted = existingData.some(
       (item) =>
-        item.rollNumber?.toLowerCase() ===
-          loginData.rollNumber.toLowerCase() &&
-        item.email?.toLowerCase() === loginData.email.toLowerCase()
+        String(item.rollNumber || "").trim().toLowerCase() ===
+          loginData.rollNumber.trim().toLowerCase() &&
+        String(item.email || "").trim().toLowerCase() ===
+          loginData.email.trim().toLowerCase() &&
+        String(item.semester || "") === String(loginData.semester)
     );
 
     if (alreadySubmitted) {
-      showPopup(false, "You have already submitted your feedback.");
+      showPopup(false, "You have already submitted feedback for this semester.");
       return;
     }
 
+    const answerScores = {};
+
+    Object.entries(answers).forEach(([index, letter]) => {
+      answerScores[index] = ratingValues[letter];
+    });
+
     const feedbackData = {
+      id: `STU-${Date.now()}`,
       name: student.name.trim(),
       rollNumber: student.rollNumber.trim(),
-      email: loginData.email,
+      email: loginData.email.trim().toLowerCase(),
       department: student.department.trim(),
       semester: student.semester,
+
+      // Preserve the question and option version used for this submission
       questions: questions.map((item) => item.question),
+      questionSnapshot: questions.map((item) => ({
+        question: item.question,
+        options: item.options.map(([letter, label, emoji]) => ({
+          letter,
+          label,
+          emoji,
+          score: ratingValues[letter],
+        })),
+      })),
+
+      // Original answer letters are preserved for existing pages
       answers,
+      answerScores,
+
       suggestions: suggestions.trim(),
       submittedAt: new Date().toISOString(),
+      formVersion: 1,
     };
 
     existingData.push(feedbackData);
 
-    localStorage.setItem(
-      "studentFeedback",
-      JSON.stringify(existingData)
-    );
-
-    localStorage.removeItem("studentFeedbackEdited");
+    try {
+      localStorage.setItem(
+        "studentFeedback",
+        JSON.stringify(existingData)
+      );
+    } catch (error) {
+      console.error("Save feedback error:", error);
+      showPopup(false, "Unable to save feedback. Please try again.");
+      return;
+    }
 
     showPopup(
       true,
@@ -183,96 +240,131 @@ function StudentFeedback() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 py-10 px-4">
-      <div className="max-w-4xl mx-auto">
+    <div className="min-h-screen bg-[#f5f7fb] py-8 px-4">
 
+      <div className="max-w-5xl mx-auto">
+
+        {/* Back Button */}
         <Link
-          to="/StudentLogin"
-          className="inline-flex items-center gap-2 text-blue-600 font-semibold mb-6 hover:text-blue-800"
+          to="/UserDashboard"
+          className="inline-flex items-center gap-2 text-[#102746] font-semibold mb-6 hover:text-[#b18b20] transition"
         >
-          <ArrowLeft size={18} />
-          Back to Login
+          <ArrowLeft size={19} />
+          Back to Dashboard
         </Link>
 
-        <div className="bg-white rounded-2xl shadow-lg overflow-hidden">
+        <div className="bg-white rounded-3xl shadow-xl overflow-hidden border border-gray-100">
 
-          <div className="bg-gradient-to-r from-blue-700 to-sky-500 text-white text-center p-8">
-            <GraduationCap size={45} className="mx-auto mb-3" />
+          {/* Header */}
+          <div className="bg-gradient-to-r from-[#102746] to-[#1c416b] text-white text-center p-8 md:p-10 relative overflow-hidden">
 
-            <h1 className="text-3xl font-bold">
-              Student Feedback Form
-            </h1>
+            <div className="absolute -right-16 -top-20 w-64 h-64 rounded-full border border-white/10" />
 
-            <p className="mt-2 text-blue-50">
-              Your feedback helps us improve the quality of education.
-            </p>
+            <div className="relative z-10">
+              <div className="w-16 h-16 bg-[#d4af37] text-[#102746] rounded-2xl flex items-center justify-center mx-auto mb-4">
+                <GraduationCap size={38} />
+              </div>
+
+              <p className="text-[#e5c96b] text-xs font-bold tracking-[3px] mb-2">
+                SPARK COLLEGE
+              </p>
+
+              <h1 className="text-3xl md:text-4xl font-extrabold">
+                Student Feedback Form
+              </h1>
+
+              <p className="mt-3 text-blue-100">
+                Your feedback helps us improve the quality of education.
+              </p>
+
+              <p className="text-[#e5c96b] text-sm mt-3 font-semibold tracking-wider">
+                LEARN • GROW • EXCEL
+              </p>
+            </div>
           </div>
 
-          <form onSubmit={handleSubmit} className="p-6 md:p-10">
+          <form onSubmit={handleSubmit} className="p-5 sm:p-8 md:p-10">
 
-            <h2 className="text-xl font-bold text-slate-800 mb-5">
-              Student Information
-            </h2>
+            {/* Student Information */}
+            <div className="flex items-center gap-3 mb-6">
+              <div className="w-11 h-11 bg-[#102746] text-[#e5c96b] rounded-xl flex items-center justify-center">
+                <GraduationCap size={24} />
+              </div>
+
+              <div>
+                <h2 className="text-xl font-bold text-[#102746]">
+                  Student Information
+                </h2>
+                <p className="text-sm text-gray-500">
+                  Please provide your details
+                </p>
+              </div>
+            </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5 mb-10">
 
               <div>
-                <label className="block font-medium mb-2">
+                <label className="block font-semibold text-[#102746] mb-2">
                   Student Name *
                 </label>
+
                 <input
                   type="text"
                   name="name"
                   value={student.name}
                   onChange={handleStudentChange}
                   placeholder="Enter your name"
-                  className="w-full border border-slate-300 rounded-lg p-3"
+                  className="w-full border border-gray-200 rounded-xl p-3.5 outline-none focus:border-[#d4af37] focus:ring-2 focus:ring-[#d4af37]/20"
                   required
                 />
               </div>
 
               <div>
-                <label className="block font-medium mb-2">
+                <label className="block font-semibold text-[#102746] mb-2">
                   Roll Number *
                 </label>
+
                 <input
                   type="text"
                   name="rollNumber"
                   value={student.rollNumber}
                   onChange={handleStudentChange}
                   placeholder="Enter roll number"
-                  className="w-full border border-slate-300 rounded-lg p-3"
+                  className="w-full border border-gray-200 rounded-xl p-3.5 outline-none focus:border-[#d4af37] focus:ring-2 focus:ring-[#d4af37]/20"
                   required
                 />
               </div>
 
               <div>
-                <label className="block font-medium mb-2">
+                <label className="block font-semibold text-[#102746] mb-2">
                   Department / Class *
                 </label>
+
                 <input
                   type="text"
                   name="department"
                   value={student.department}
                   onChange={handleStudentChange}
                   placeholder="Enter department or class"
-                  className="w-full border border-slate-300 rounded-lg p-3"
+                  className="w-full border border-gray-200 rounded-xl p-3.5 outline-none focus:border-[#d4af37] focus:ring-2 focus:ring-[#d4af37]/20"
                   required
                 />
               </div>
 
               <div>
-                <label className="block font-medium mb-2">
+                <label className="block font-semibold text-[#102746] mb-2">
                   Semester *
                 </label>
+
                 <select
                   name="semester"
                   value={student.semester}
                   onChange={handleStudentChange}
-                  className="w-full border border-slate-300 rounded-lg p-3"
+                  className="w-full border border-gray-200 rounded-xl p-3.5 bg-white outline-none focus:border-[#d4af37] focus:ring-2 focus:ring-[#d4af37]/20"
                   required
                 >
                   <option value="">Select Semester</option>
+
                   {[1, 2, 3, 4, 5, 6, 7, 8].map((sem) => (
                     <option key={sem} value={sem}>
                       Semester {sem}
@@ -283,35 +375,60 @@ function StudentFeedback() {
 
             </div>
 
-            <h2 className="text-xl font-bold text-slate-800 mb-2">
-              Feedback Questions
-            </h2>
+            {/* Feedback Questions */}
+            <div className="flex items-center gap-3 mb-3">
+              <div className="w-11 h-11 bg-[#d4af37]/20 text-[#a27b12] rounded-xl flex items-center justify-center">
+                <MessageSquare size={24} />
+              </div>
 
-            <p className="text-slate-500 mb-6">
-              Please select one option for each question.
-            </p>
+              <div>
+                <h2 className="text-xl font-bold text-[#102746]">
+                  Feedback Questions
+                </h2>
+                <p className="text-sm text-gray-500">
+                  Answer all 10 questions
+                </p>
+              </div>
+            </div>
 
-            <div className="space-y-7">
+            {/* Rating Legend */}
+            <div className="flex flex-wrap gap-3 bg-[#f8f9fc] rounded-xl p-4 mb-7 text-sm">
+              <span>🌟 Excellent</span>
+              <span>😊 Good</span>
+              <span>😐 Average</span>
+              <span>🙁 Poor</span>
+              <span>😞 Very Poor</span>
+            </div>
+
+            <div className="space-y-6">
+
               {questions.map((item, index) => (
                 <div
                   key={index}
-                  className="border border-slate-200 rounded-xl p-5"
+                  className="border border-gray-200 rounded-2xl p-5 sm:p-6 hover:shadow-md transition"
                 >
-                  <h3 className="font-semibold text-slate-800 mb-4">
-                    {index + 1}. {item.question}
-                  </h3>
+                  <div className="flex items-start gap-3 mb-5">
+                    <div className="w-9 h-9 shrink-0 bg-[#102746] text-[#e5c96b] rounded-lg flex items-center justify-center font-bold">
+                      {index + 1}
+                    </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <h3 className="font-bold text-[#102746] leading-6 pt-1">
+                      {item.question}
+                    </h3>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+
                     {item.options.map(([letter, label, emoji]) => {
                       const isSelected = answers[index] === letter;
 
                       return (
                         <label
                           key={letter}
-                          className={`flex items-center gap-3 p-3 rounded-lg border cursor-pointer transition ${
+                          className={`flex items-center gap-3 p-3.5 rounded-xl border cursor-pointer transition ${
                             isSelected
-                              ? "border-blue-600 bg-blue-50 text-blue-700"
-                              : "border-slate-200 hover:bg-slate-50"
+                              ? "border-[#d4af37] bg-[#d4af37]/10 shadow-sm"
+                              : "border-gray-200 hover:border-[#d4af37] hover:bg-gray-50"
                           }`}
                         >
                           <input
@@ -322,27 +439,40 @@ function StudentFeedback() {
                             onChange={() =>
                               handleAnswerChange(index, letter)
                             }
-                            className="accent-blue-600"
+                            className="accent-[#102746]"
                           />
 
-                          <span className="font-bold">{letter}.</span>
-                          <span className="font-medium">{label}</span>
+                          <span className="font-bold text-[#102746]">
+                            {letter}.
+                          </span>
+
+                          <span className="font-medium text-gray-700 text-sm">
+                            {label}
+                          </span>
+
+                          <span className="text-xl ml-auto">
+                            {emoji}
+                          </span>
 
                           {isSelected && (
-                            <span className="text-2xl ml-auto">
-                              {emoji}
-                            </span>
+                            <CheckCircle
+                              size={17}
+                              className="text-[#a27b12]"
+                            />
                           )}
                         </label>
                       );
                     })}
+
                   </div>
                 </div>
               ))}
+
             </div>
 
-            <div className="mt-8">
-              <label className="block font-semibold mb-3">
+            {/* Suggestions */}
+            <div className="mt-9">
+              <label className="block font-bold text-[#102746] mb-3">
                 Suggestions / Comments (Optional)
               </label>
 
@@ -351,48 +481,56 @@ function StudentFeedback() {
                 onChange={(e) => setSuggestions(e.target.value)}
                 rows="4"
                 placeholder="Write your suggestions here..."
-                className="w-full border border-slate-300 rounded-lg p-3"
+                className="w-full border border-gray-200 rounded-xl p-4 outline-none resize-y focus:border-[#d4af37] focus:ring-2 focus:ring-[#d4af37]/20"
               />
             </div>
 
+            {/* Submit Button */}
             <button
               type="submit"
-              className="mt-8 w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 rounded-lg flex items-center justify-center gap-2"
+              className="mt-8 w-full bg-[#102746] hover:bg-[#0b192e] text-white font-bold py-4 rounded-xl flex items-center justify-center gap-3 shadow-lg transition"
             >
-              <Send size={18} />
+              <Send size={20} />
               Submit Feedback
             </button>
+
+            <p className="text-center text-xs text-gray-400 mt-4">
+              <ShieldCheck size={14} className="inline mr-1 text-[#a27b12]" />
+              Your feedback is valuable to SPARK College.
+            </p>
 
           </form>
         </div>
 
-        <p className="text-center text-slate-500 text-sm mt-6">
-          Student & Parents Feedback Management System
+        <p className="text-center text-gray-400 text-sm mt-6">
+          SPARK College • Student & Parents Feedback Management System
         </p>
+
       </div>
 
-      {/* Custom Success / Error Popup */}
+      {/* Success / Error Popup */}
       {popup.show && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4">
-          <div className="bg-white rounded-2xl shadow-2xl p-8 max-w-sm w-full text-center">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#08182d]/70 backdrop-blur-sm px-4">
+
+          <div className="bg-white rounded-3xl shadow-2xl p-8 max-w-sm w-full text-center">
 
             {popup.success ? (
               <CheckCircle
                 size={75}
-                className="mx-auto text-green-500 mb-4"
+                className="mx-auto text-green-500 mb-5"
               />
             ) : (
               <XCircle
                 size={75}
-                className="mx-auto text-red-500 mb-4"
+                className="mx-auto text-red-500 mb-5"
               />
             )}
 
-            <h2 className="text-2xl font-bold text-slate-800 mb-3">
-              {popup.success ? "Success!" : "Error!"}
+            <h2 className="text-2xl font-bold text-[#102746] mb-3">
+              {popup.success ? "Success!" : "Submission Error!"}
             </h2>
 
-            <p className="text-slate-600">
+            <p className="text-gray-600">
               {popup.message}
             </p>
 
@@ -406,15 +544,16 @@ function StudentFeedback() {
                     message: "",
                   })
                 }
-                className="mt-6 bg-blue-600 hover:bg-blue-700 text-white px-8 py-2 rounded-lg font-semibold"
+                className="mt-6 bg-[#102746] hover:bg-[#0b192e] text-white px-8 py-3 rounded-xl font-semibold"
               >
-                OK
+                Try Again
               </button>
             )}
 
           </div>
         </div>
       )}
+
     </div>
   );
 }

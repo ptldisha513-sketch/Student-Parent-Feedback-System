@@ -1,3 +1,4 @@
+
 import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
@@ -8,6 +9,11 @@ import {
   Lock,
   CheckCircle,
   XCircle,
+  Eye,
+  EyeOff,
+  ShieldCheck,
+  BookOpen,
+  GraduationCap,
 } from "lucide-react";
 
 function ParentsLogin() {
@@ -19,6 +25,8 @@ function ParentsLogin() {
     studentRollNumber: "",
   });
 
+  const [showPassword, setShowPassword] = useState(false);
+
   const [popup, setPopup] = useState({
     show: false,
     success: false,
@@ -27,10 +35,10 @@ function ParentsLogin() {
   });
 
   const handleChange = (e) => {
-    setFormData({
-      ...formData,
+    setFormData((prev) => ({
+      ...prev,
       [e.target.name]: e.target.value,
-    });
+    }));
   };
 
   const handleSubmit = (e) => {
@@ -50,7 +58,6 @@ function ParentsLogin() {
       return;
     }
 
-    // Initial password must match Student Roll Number
     if (password !== rollNumber) {
       setPopup({
         show: true,
@@ -84,6 +91,8 @@ function ParentsLogin() {
         password,
         rollNumber,
       };
+
+      localStorage.removeItem("studentLoginData");
 
       localStorage.setItem(
         "parentLoginData",
@@ -133,137 +142,233 @@ function ParentsLogin() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-sky-100 flex items-center justify-center p-4">
+    <div className="min-h-screen bg-[#f5f7fb] flex items-center justify-center px-4 py-8 relative overflow-hidden">
 
-      <div className="w-full max-w-md bg-white rounded-3xl shadow-xl p-8">
+      {/* Background Decoration */}
+      <div className="absolute -top-32 -right-32 w-96 h-96 bg-[#d4af37]/10 rounded-full blur-3xl" />
+      <div className="absolute -bottom-32 -left-32 w-96 h-96 bg-[#102746]/10 rounded-full blur-3xl" />
 
-        <Link
-          to="/"
-          className="inline-flex items-center gap-2 text-gray-500 hover:text-blue-600 mb-6"
-        >
-          <ArrowLeft size={18} />
-          Back to Home
-        </Link>
+      <div className="relative w-full max-w-5xl bg-white rounded-3xl shadow-2xl overflow-hidden grid md:grid-cols-2">
 
-        <div className="text-center mb-8">
+        {/* Left Branding Section */}
+        <div className="hidden md:flex flex-col justify-between bg-gradient-to-br from-[#102746] via-[#142f52] to-[#08182d] p-10 text-white relative overflow-hidden">
 
-          <div className="w-16 h-16 bg-blue-100 text-blue-600 rounded-2xl flex items-center justify-center mx-auto mb-4">
-            <Users size={34} />
+          <div className="absolute -right-20 -bottom-20 w-72 h-72 border border-[#d4af37]/20 rounded-full" />
+          <div className="absolute -right-10 -bottom-10 w-52 h-52 border border-[#d4af37]/20 rounded-full" />
+
+          <div className="relative z-10">
+
+            <div className="flex items-center gap-3 mb-10">
+              <div className="w-14 h-14 rounded-2xl bg-[#d4af37] flex items-center justify-center text-[#102746]">
+                <GraduationCap size={34} />
+              </div>
+
+              <div>
+                <h1 className="text-2xl font-extrabold tracking-wider">
+                  SPARK
+                </h1>
+                <p className="text-xs text-[#e5c96b] tracking-[3px]">
+                  COLLEGE
+                </p>
+              </div>
+            </div>
+
+            <p className="text-[#e5c96b] font-semibold tracking-widest text-sm mb-4">
+              LEARN • GROW • EXCEL
+            </p>
+
+            <h2 className="text-4xl font-bold leading-tight mb-5">
+              Together We
+              <br />
+              Build a
+              <br />
+              <span className="text-[#e5c96b]">Better Future.</span>
+            </h2>
+
+            <p className="text-blue-100/80 leading-7 max-w-sm">
+              Welcome to the SPARK College Parents Feedback
+              Portal. Your suggestions and feedback help us
+              create a better educational environment.
+            </p>
+
           </div>
 
-          <h1 className="text-3xl font-bold text-gray-800">
-            Parents Login
-          </h1>
+          <div className="relative z-10 space-y-4 mt-12">
 
-          <p className="text-gray-500 mt-2">
-            Login to share your feedback about the college.
-          </p>
+            <div className="flex items-center gap-3 text-sm text-blue-100">
+              <ShieldCheck className="text-[#e5c96b]" size={21} />
+              Secure Parent Login
+            </div>
 
+            <div className="flex items-center gap-3 text-sm text-blue-100">
+              <BookOpen className="text-[#e5c96b]" size={21} />
+              Share Your Valuable Suggestions
+            </div>
+
+            <div className="border-t border-white/20 pt-5 text-xs text-blue-200/70">
+              SPARK College • Parents Portal
+            </div>
+
+          </div>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-5">
+        {/* Login Form */}
+        <div className="p-6 sm:p-10 md:p-12">
 
-          <div>
-            <label className="block text-sm font-semibold text-gray-700 mb-2">
-              Parent Email Address
-            </label>
+          <Link
+            to="/"
+            className="inline-flex items-center gap-2 text-gray-500 hover:text-[#102746] font-medium mb-8 transition"
+          >
+            <ArrowLeft size={18} />
+            Back to Home
+          </Link>
 
-            <div className="relative">
-              <Mail
-                size={18}
-                className="absolute left-3 top-3.5 text-gray-400"
-              />
+          <div className="text-center md:text-left mb-8">
 
-              <input
-                type="email"
-                name="email"
-                value={formData.email}
-                onChange={handleChange}
-                placeholder="Enter parent email"
-                className="w-full border border-gray-300 rounded-xl pl-10 pr-4 py-3 focus:ring-2 focus:ring-blue-200 focus:border-blue-500"
-                required
-              />
+            <div className="w-16 h-16 bg-[#102746] text-[#e5c96b] rounded-2xl flex items-center justify-center mx-auto md:mx-0 mb-5 shadow-lg">
+              <Users size={34} />
             </div>
+
+            <p className="text-[#b18b20] font-bold text-xs tracking-[3px] mb-2">
+              PARENTS PORTAL
+            </p>
+
+            <h1 className="text-3xl font-extrabold text-[#102746]">
+              Parents Login
+            </h1>
+
+            <p className="text-gray-500 mt-2 text-sm">
+              Login to share your feedback about the college.
+            </p>
+
           </div>
 
-          <div>
-            <label className="block text-sm font-semibold text-gray-700 mb-2">
-              Password
-            </label>
+          <form onSubmit={handleSubmit} className="space-y-5">
 
-            <div className="relative">
-              <Lock
-                size={18}
-                className="absolute left-3 top-3.5 text-gray-400"
-              />
+            {/* Email */}
+            <div>
+              <label className="block text-sm font-semibold text-[#102746] mb-2">
+                Parent Email Address
+              </label>
+
+              <div className="relative">
+                <Mail
+                  size={18}
+                  className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"
+                />
+
+                <input
+                  type="email"
+                  name="email"
+                  value={formData.email}
+                  onChange={handleChange}
+                  placeholder="Enter parent email"
+                  autoComplete="email"
+                  className="w-full border border-gray-200 rounded-xl pl-11 pr-4 py-3.5 outline-none transition focus:border-[#d4af37] focus:ring-2 focus:ring-[#d4af37]/20"
+                  required
+                />
+              </div>
+            </div>
+
+            {/* Password */}
+            <div>
+              <label className="block text-sm font-semibold text-[#102746] mb-2">
+                Password
+              </label>
+
+              <div className="relative">
+                <Lock
+                  size={18}
+                  className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"
+                />
+
+                <input
+                  type={showPassword ? "text" : "password"}
+                  name="password"
+                  value={formData.password}
+                  onChange={handleChange}
+                  placeholder="Enter your password"
+                  autoComplete="current-password"
+                  className="w-full border border-gray-200 rounded-xl pl-11 pr-12 py-3.5 outline-none transition focus:border-[#d4af37] focus:ring-2 focus:ring-[#d4af37]/20"
+                  required
+                />
+
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 hover:text-[#102746]"
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                >
+                  {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
+                </button>
+              </div>
+
+              <p className="text-xs text-gray-400 mt-2">
+                Initial password is your Student Roll Number.
+              </p>
+            </div>
+
+            {/* Student Roll Number */}
+            <div>
+              <label className="block text-sm font-semibold text-[#102746] mb-2">
+                Student Roll Number
+              </label>
 
               <input
-                type="password"
-                name="password"
-                value={formData.password}
+                type="text"
+                name="studentRollNumber"
+                value={formData.studentRollNumber}
                 onChange={handleChange}
-                placeholder="Enter your password"
-                className="w-full border border-gray-300 rounded-xl pl-10 pr-4 py-3 focus:ring-2 focus:ring-blue-200 focus:border-blue-500"
+                placeholder="Enter student's roll number"
+                className="w-full border border-gray-200 rounded-xl px-4 py-3.5 outline-none transition focus:border-[#d4af37] focus:ring-2 focus:ring-[#d4af37]/20"
                 required
               />
             </div>
 
-            <p className="text-xs text-gray-500 mt-2">
-              Initial password is your Student Roll Number.
+            <button
+              type="submit"
+              className="w-full bg-[#102746] hover:bg-[#0b192e] text-white font-bold py-4 rounded-xl flex items-center justify-center gap-3 shadow-lg hover:shadow-xl transition duration-300"
+            >
+              <LogIn size={20} />
+              Login to Parents Portal
+            </button>
+
+          </form>
+
+          <div className="mt-7 pt-5 border-t border-gray-100 text-center">
+            <p className="text-xs text-gray-400">
+              <ShieldCheck size={14} className="inline mr-1 text-[#b18b20]" />
+              SPARK College • Parents Feedback Management System
             </p>
           </div>
 
-          <div>
-            <label className="block text-sm font-semibold text-gray-700 mb-2">
-              Student Roll Number
-            </label>
-
-            <input
-              type="text"
-              name="studentRollNumber"
-              value={formData.studentRollNumber}
-              onChange={handleChange}
-              placeholder="Enter student's roll number"
-              className="w-full border border-gray-300 rounded-xl px-4 py-3 focus:ring-2 focus:ring-blue-200 focus:border-blue-500"
-              required
-            />
-          </div>
-
-          <button
-            type="submit"
-            className="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 rounded-xl flex items-center justify-center gap-2 shadow-md"
-          >
-            <LogIn size={20} />
-            Login
-          </button>
-
-        </form>
-
-        <p className="text-center text-sm text-gray-500 mt-6">
-          Parents Feedback Management System
-        </p>
-
+        </div>
       </div>
 
+      {/* Login Popup */}
       {popup.show && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
+        <div className="fixed inset-0 bg-[#08182d]/70 backdrop-blur-sm flex items-center justify-center p-4 z-50">
 
-          <div className="bg-white w-full max-w-sm rounded-2xl shadow-2xl p-7 text-center">
+          <div className="bg-white w-full max-w-sm rounded-3xl shadow-2xl p-8 text-center">
 
             {popup.success ? (
               <CheckCircle
-                size={65}
-                className="text-green-500 mx-auto mb-4"
+                size={75}
+                className="text-green-500 mx-auto mb-5"
               />
             ) : (
               <XCircle
-                size={65}
-                className="text-red-500 mx-auto mb-4"
+                size={75}
+                className="text-red-500 mx-auto mb-5"
               />
             )}
 
-            <h2 className="text-2xl font-bold text-gray-800 mb-3">
-              {popup.success ? "Success!" : "Login Failed!"}
+            <h2
+              className={`text-2xl font-bold mb-3 ${
+                popup.success ? "text-green-600" : "text-red-600"
+              }`}
+            >
+              {popup.success ? "Login Successful!" : "Login Failed!"}
             </h2>
 
             <p className="text-gray-600 mb-6">
@@ -272,9 +377,9 @@ function ParentsLogin() {
 
             <button
               onClick={handlePopupClose}
-              className={`w-full py-3 rounded-xl text-white font-semibold ${
+              className={`w-full py-3 rounded-xl text-white font-semibold transition ${
                 popup.success
-                  ? "bg-blue-600 hover:bg-blue-700"
+                  ? "bg-[#102746] hover:bg-[#0b192e]"
                   : "bg-red-500 hover:bg-red-600"
               }`}
             >

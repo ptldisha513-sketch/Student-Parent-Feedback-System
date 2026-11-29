@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import {
@@ -5,31 +6,35 @@ import {
   ArrowLeft,
   CheckCircle,
   XCircle,
+  GraduationCap,
 } from "lucide-react";
+
+const normalize = (value) =>
+  String(value || "").trim().toLowerCase();
+
+const defaultQuestions = [
+  "How satisfied are you with the overall teaching quality?",
+  "How is the communication between teachers and parents?",
+  "Are you regularly informed about your child's academic progress?",
+  "Are teachers approachable when you need help?",
+  "How satisfied are you with your child's discipline and behaviour?",
+  "How do you rate the cleanliness of the college campus?",
+  "How satisfied are you with the safety arrangements of the college?",
+  "How do you rate the library and computer lab facilities?",
+  "How satisfied are you with sports and extracurricular activities?",
+  "Overall, how satisfied are you with the college?",
+];
+
+const defaultOptions = [
+  { letter: "A", label: "Excellent", emoji: "🌟", score: 5 },
+  { letter: "B", label: "Good", emoji: "😊", score: 4 },
+  { letter: "C", label: "Average", emoji: "😐", score: 3 },
+  { letter: "D", label: "Poor", emoji: "🙁", score: 2 },
+  { letter: "E", label: "Very Poor", emoji: "😞", score: 1 },
+];
 
 function ChangeParentFeedback() {
   const navigate = useNavigate();
-
-  const questions = [
-    "How satisfied are you with the overall teaching quality?",
-    "How is the communication between teachers and parents?",
-    "Are you regularly informed about your child's academic progress?",
-    "Are teachers approachable when you need help?",
-    "How satisfied are you with your child's discipline and behaviour?",
-    "How do you rate the cleanliness of the college campus?",
-    "How satisfied are you with the safety arrangements of the college?",
-    "How do you rate the library and computer lab facilities?",
-    "How satisfied are you with sports and extracurricular activities?",
-    "Overall, how satisfied are you with the college?"
-  ];
-
-  const options = [
-    "Excellent",
-    "Good",
-    "Average",
-    "Poor",
-    "Very Poor"
-  ];
 
   const [feedback, setFeedback] = useState(null);
   const [feedbackList, setFeedbackList] = useState([]);
@@ -41,7 +46,7 @@ function ChangeParentFeedback() {
   const [popup, setPopup] = useState({
     show: false,
     success: false,
-    message: ""
+    message: "",
   });
 
   useEffect(() => {
@@ -56,100 +61,165 @@ function ChangeParentFeedback() {
         ? [savedData]
         : [];
 
-      setFeedbackList(list);
-
       const loginData = JSON.parse(
         localStorage.getItem("parentLoginData") || "{}"
       );
 
-      const currentFeedback = list.find((item) => {
-        return (
-          String(item.rollNumber || "").trim().toLowerCase() ===
-            String(loginData.rollNumber || "").trim().toLowerCase() &&
-          String(item.email || "").trim().toLowerCase() ===
-            String(loginData.email || "").trim().toLowerCase()
-        );
-      });
+      setFeedbackList(list);
 
-      if (!currentFeedback) {
-        return;
-      }
+      const currentFeedback = list.find(
+        (item) =>
+          normalize(item.rollNumber) === normalize(loginData.rollNumber) &&
+          normalize(item.email) === normalize(loginData.email)
+      );
+
+      if (!currentFeedback) return;
 
       setFeedback(currentFeedback);
       setAnswers(currentFeedback.answers || {});
       setSuggestions(currentFeedback.suggestions || "");
 
-      const key = `parentFeedbackEdited_${loginData.rollNumber}_${loginData.email}`;
+      const key = `parentFeedbackEdited_${normalize(
+        loginData.rollNumber
+      )}_${normalize(loginData.email)}`;
 
       setEditKey(key);
-      setAlreadyEdited(
-        localStorage.getItem(key) === "true"
-      );
-
+      setAlreadyEdited(localStorage.getItem(key) === "true");
     } catch (error) {
       console.error("Feedback loading error:", error);
     }
   }, []);
 
+  const getQuestionText = (index) => {
+    const snapshot = feedback?.questionSnapshot?.[index];
+
+    if (typeof snapshot === "string") return snapshot;
+    if (snapshot?.question) return snapshot.question;
+    if (snapshot?.text) return snapshot.text;
+
+    const question = feedback?.questions?.[index];
+
+    if (typeof question === "string") return question;
+    if (question?.question) return question.question;
+
+    return defaultQuestions[index] || `Question ${index + 1}`;
+  };
+
+  const getOptions = (index) => {
+    const snapshot = feedback?.questionSnapshot?.[index];
+    const savedOptions = snapshot?.options;
+
+    if (Array.isArray(savedOptions) && savedOptions.length > 0) {
+      return savedOptions.map((option) => {
+        if (Array.isArray(option)) {
+          return {
+            letter: option[0],
+            label: option[1],
+            emoji: option[2] || "",
+            score: Number(option[3] ?? 0),
+          };
+        }
+
+        return {
+          letter: option.id || option.letter || option.value,
+          label: option.label || option.text || option.title || "",
+          emoji: option.emoji || "",
+          score: Number(option.score ?? 0),
+        };
+      });
+    }
+
+    return defaultOptions;
+  };
+
+  const getQuestionCount = () => {
+    if (Array.isArray(feedback?.questionSnapshot)) {
+      return feedback.questionSnapshot.length;
+    }
+
+    if (Array.isArray(feedback?.questions)) {
+      return feedback.questions.length;
+    }
+
+    return defaultQuestions.length;
+  };
+
   const handleAnswerChange = (index, value) => {
-    setAnswers((prev) => ({
-      ...prev,
-      [index]: value
+    setAnswers((previous) => ({
+      ...previous,
+      [index]: value,
     }));
   };
 
   const handleSubmit = (e) => {
     e.preventDefault();
 
-    if (!feedback) {
+    if (!feedback || !editKey) {
       setPopup({
         show: true,
         success: false,
-        message: "No feedback found!"
+        message: "No feedback found!",
       });
       return;
     }
 
-    if (alreadyEdited || localStorage.getItem(editKey) === "true") {
+    if (
+      alreadyEdited ||
+      localStorage.getItem(editKey) === "true"
+    ) {
       setAlreadyEdited(true);
 
       setPopup({
         show: true,
         success: false,
-        message: "You have already used your editing option."
+        message: "You have already used your editing option.",
       });
       return;
     }
 
-    for (let i = 0; i < questions.length; i++) {
-      if (!answers[i]) {
+    const questionCount = getQuestionCount();
+
+    for (let index = 0; index < questionCount; index++) {
+      if (!answers[index]) {
         setPopup({
           show: true,
           success: false,
-          message: `Please answer Question ${i + 1}.`
+          message: `Please answer Question ${index + 1}.`,
         });
         return;
       }
     }
 
     try {
-      const updatedList = feedbackList.map((item) => {
-        if (
-          String(item.rollNumber || "").trim().toLowerCase() ===
-            String(feedback.rollNumber || "").trim().toLowerCase() &&
-          String(item.email || "").trim().toLowerCase() ===
-            String(feedback.email || "").trim().toLowerCase()
-        ) {
-          return {
-            ...item,
-            questions: questions,
-            answers: answers,
-            suggestions: suggestions,
-            updatedAt: new Date().toISOString()
-          };
-        }
+      const answerScores = {};
 
-        return item;
+      for (let index = 0; index < questionCount; index++) {
+        const selectedOption = getOptions(index).find(
+          (option) => option.letter === answers[index]
+        );
+
+        if (selectedOption) {
+          answerScores[index] = selectedOption.score;
+        }
+      }
+
+      const updatedFeedback = {
+        ...feedback,
+        answers,
+        answerScores,
+        suggestions: suggestions.trim(),
+        questionSnapshot: feedback.questionSnapshot || null,
+        updatedAt: new Date().toISOString(),
+      };
+
+      const updatedList = feedbackList.map((item) => {
+        const isSameFeedback =
+          item.id && feedback.id
+            ? item.id === feedback.id
+            : normalize(item.rollNumber) === normalize(feedback.rollNumber) &&
+              normalize(item.email) === normalize(feedback.email);
+
+        return isSameFeedback ? updatedFeedback : item;
       });
 
       localStorage.setItem(
@@ -159,238 +229,244 @@ function ChangeParentFeedback() {
 
       localStorage.setItem(editKey, "true");
 
+      setFeedback(updatedFeedback);
+      setFeedbackList(updatedList);
       setAlreadyEdited(true);
 
       setPopup({
         show: true,
         success: true,
-        message: "Your feedback has been updated successfully!"
+        message: "Your feedback has been updated successfully!",
       });
-
     } catch (error) {
       console.error("Feedback saving error:", error);
 
       setPopup({
         show: true,
         success: false,
-        message: "Unable to save feedback. Please try again."
+        message: "Unable to save feedback. Please try again.",
       });
     }
   };
 
   const handlePopupClose = () => {
-    if (popup.success) {
-      navigate("/");
-    }
+    const wasSuccessful = popup.success;
 
     setPopup({
       show: false,
       success: false,
-      message: ""
+      message: "",
     });
+
+    if (wasSuccessful) {
+      navigate("/MyParentFeedback");
+    }
   };
 
   if (!feedback) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-sky-50 p-4">
-        <div className="bg-white p-8 rounded-xl shadow text-center">
-          <h2 className="text-xl font-bold text-gray-700">
+      <div className="min-h-screen flex items-center justify-center bg-slate-50 p-4">
+        <div className="bg-white p-8 rounded-2xl shadow-lg text-center max-w-md w-full">
+          <XCircle
+            size={55}
+            className="mx-auto text-red-500 mb-4"
+          />
+
+          <h2 className="text-xl font-bold text-slate-800">
             No Feedback Found
           </h2>
 
           <button
-            onClick={() => navigate("/")}
-            className="mt-4 bg-sky-600 text-white px-5 py-2 rounded-lg"
+            onClick={() => navigate("/ParentsFeedback")}
+            className="mt-4 bg-slate-900 text-white px-5 py-3 rounded-lg"
           >
-            Go to Home
+            Give Feedback
           </button>
         </div>
       </div>
     );
   }
 
+  const questionCount = getQuestionCount();
+
   return (
-    <div className="min-h-screen bg-sky-50 py-10 px-4">
+    <div className="min-h-screen bg-slate-50 py-10 px-4">
+      <div className="max-w-4xl mx-auto">
 
-      <div className="max-w-4xl mx-auto bg-white rounded-2xl shadow-lg p-6 md:p-10">
+        <button
+          type="button"
+          onClick={() => navigate("/MyParentFeedback")}
+          className="inline-flex items-center gap-2 text-blue-900 font-semibold mb-6"
+        >
+          <ArrowLeft size={18} />
+          Back to My Parent Feedback
+        </button>
 
-        <div className="text-center mb-8">
-          <h1 className="text-3xl font-bold text-sky-800">
-            Edit Parent Feedback
-          </h1>
+        <div className="bg-white rounded-2xl shadow-xl overflow-hidden">
 
-          <p className="text-gray-500 mt-2">
-            You can edit your feedback only once.
-          </p>
-        </div>
+          <div className="bg-gradient-to-r from-slate-900 via-blue-900 to-blue-800 text-white text-center p-8">
+            <GraduationCap
+              size={45}
+              className="mx-auto mb-3 text-amber-400"
+            />
 
-        {alreadyEdited ? (
-          <div className="bg-yellow-50 border border-yellow-200 rounded-xl p-5 text-center">
-            <p className="font-semibold text-yellow-800">
-              You have already used your editing option.
+            <h1 className="text-3xl font-bold">
+              Edit Parent Feedback
+            </h1>
+
+            <p className="text-blue-100 mt-2">
+              You can edit your feedback only once.
             </p>
 
-            <button
-              onClick={() => navigate("/MyParentFeedback")}
-              className="mt-4 bg-sky-600 text-white px-5 py-2 rounded-lg"
-            >
-              View My Feedback
-            </button>
+            <p className="text-amber-300 text-sm font-semibold mt-2">
+              SPARK COLLEGE
+            </p>
           </div>
-        ) : (
 
-          <form onSubmit={handleSubmit}>
+          <div className="p-6 md:p-10">
 
-            <div className="grid md:grid-cols-2 gap-4 mb-8">
-
-              <div>
-                <label className="block font-semibold mb-2">
-                  Parent Name
-                </label>
-
-                <input
-                  type="text"
-                  value={feedback.parentName || ""}
-                  readOnly
-                  className="w-full border rounded-lg p-3 bg-gray-100"
+            {alreadyEdited ? (
+              <div className="bg-amber-50 border border-amber-200 rounded-xl p-5 text-center">
+                <CheckCircle
+                  size={45}
+                  className="mx-auto text-amber-600 mb-3"
                 />
-              </div>
 
-              <div>
-                <label className="block font-semibold mb-2">
-                  Email
-                </label>
+                <p className="font-semibold text-amber-900">
+                  You have already used your editing option.
+                </p>
 
-                <input
-                  type="email"
-                  value={feedback.email || ""}
-                  readOnly
-                  className="w-full border rounded-lg p-3 bg-gray-100"
-                />
-              </div>
-
-              <div>
-                <label className="block font-semibold mb-2">
-                  Student Roll Number
-                </label>
-
-                <input
-                  type="text"
-                  value={feedback.rollNumber || ""}
-                  readOnly
-                  className="w-full border rounded-lg p-3 bg-gray-100"
-                />
-              </div>
-
-              <div>
-                <label className="block font-semibold mb-2">
-                  Contact Number
-                </label>
-
-                <input
-                  type="text"
-                  value={feedback.contactNumber || ""}
-                  readOnly
-                  className="w-full border rounded-lg p-3 bg-gray-100"
-                />
-              </div>
-
-              <div>
-                <label className="block font-semibold mb-2">
-                  Relationship
-                </label>
-
-                <input
-                  type="text"
-                  value={feedback.relationship || ""}
-                  readOnly
-                  className="w-full border rounded-lg p-3 bg-gray-100"
-                />
-              </div>
-
-            </div>
-
-            <h2 className="text-xl font-bold text-sky-700 mb-5">
-              Feedback Questions
-            </h2>
-
-            <div className="space-y-6">
-
-              {questions.map((question, index) => (
-                <div
-                  key={index}
-                  className="border rounded-xl p-5"
+                <button
+                  onClick={() => navigate("/MyParentFeedback")}
+                  className="mt-4 bg-slate-900 text-white px-5 py-3 rounded-lg"
                 >
-                  <p className="font-semibold text-gray-800 mb-4">
-                    {index + 1}. {question}
-                  </p>
+                  View My Feedback
+                </button>
+              </div>
+            ) : (
+              <form onSubmit={handleSubmit}>
 
-                  <div className="space-y-3">
-
-                    {options.map((option) => (
-                      <label
-                        key={option}
-                        className="flex items-center gap-3 cursor-pointer"
-                      >
-                        <input
-                          type="radio"
-                          name={`question-${index}`}
-                          value={option}
-                          checked={answers[index] === option}
-                          onChange={() =>
-                            handleAnswerChange(index, option)
-                          }
-                          className="accent-sky-600"
-                        />
-
-                        <span>{option}</span>
+                <div className="grid md:grid-cols-2 gap-4 mb-8">
+                  {[
+                    ["Parent Name", feedback.parentName],
+                    ["Email", feedback.email],
+                    ["Student Roll Number", feedback.rollNumber],
+                    ["Contact Number", feedback.contactNumber],
+                    ["Relationship", feedback.relationship],
+                  ].map(([label, value]) => (
+                    <div key={label}>
+                      <label className="block font-semibold mb-2 text-slate-700">
+                        {label}
                       </label>
-                    ))}
 
-                  </div>
+                      <input
+                        type="text"
+                        value={value || ""}
+                        readOnly
+                        className="w-full border border-slate-200 rounded-lg p-3 bg-slate-100 text-slate-700"
+                      />
+                    </div>
+                  ))}
                 </div>
-              ))}
 
-            </div>
+                <h2 className="text-xl font-bold text-slate-900 mb-5">
+                  Feedback Questions
+                </h2>
 
-            <div className="mt-8">
-              <label className="block font-semibold mb-2">
-                Suggestions
-              </label>
+                <div className="space-y-6">
+                  {Array.from(
+                    { length: questionCount },
+                    (_, index) => (
+                      <div
+                        key={index}
+                        className="border border-slate-200 rounded-xl p-5"
+                      >
+                        <p className="font-semibold text-slate-800 mb-4">
+                          {index + 1}. {getQuestionText(index)}
+                        </p>
 
-              <textarea
-                value={suggestions}
-                onChange={(e) => setSuggestions(e.target.value)}
-                rows="4"
-                placeholder="Enter your suggestions..."
-                className="w-full border rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-sky-400"
-              />
-            </div>
+                        <div className="grid sm:grid-cols-2 gap-3">
+                          {getOptions(index).map((option) => {
+                            const selected =
+                              answers[index] === option.letter;
 
-            <div className="flex flex-col sm:flex-row gap-3 mt-8">
+                            return (
+                              <label
+                                key={option.letter}
+                                className={`flex items-center gap-3 p-3 rounded-lg border cursor-pointer transition ${
+                                  selected
+                                    ? "border-amber-500 bg-amber-50"
+                                    : "border-slate-200 hover:bg-slate-50"
+                                }`}
+                              >
+                                <input
+                                  type="radio"
+                                  name={`question-${index}`}
+                                  value={option.letter}
+                                  checked={selected}
+                                  onChange={() =>
+                                    handleAnswerChange(index, option.letter)
+                                  }
+                                  className="accent-amber-600"
+                                />
 
-              <button
-                type="submit"
-                className="flex-1 bg-sky-600 hover:bg-sky-700 text-white py-3 rounded-lg flex items-center justify-center gap-2"
-              >
-                <Save size={18} />
-                Save Changes
-              </button>
+                                <span className="font-bold">
+                                  {option.letter}.
+                                </span>
 
-              <button
-                type="button"
-                onClick={() => navigate("/")}
-                className="flex-1 border border-sky-600 text-sky-700 py-3 rounded-lg flex items-center justify-center gap-2"
-              >
-                <ArrowLeft size={18} />
-                Home
-              </button>
+                                <span className="font-medium text-slate-800">
+                                  {option.label}
+                                </span>
 
-            </div>
+                                <span className="ml-auto text-xl">
+                                  {option.emoji}
+                                </span>
+                              </label>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )
+                  )}
+                </div>
 
-          </form>
-        )}
+                <div className="mt-8">
+                  <label className="block font-semibold mb-2 text-slate-800">
+                    Suggestions / Comments
+                  </label>
 
+                  <textarea
+                    value={suggestions}
+                    onChange={(e) => setSuggestions(e.target.value)}
+                    rows="4"
+                    placeholder="Enter your suggestions..."
+                    className="w-full border border-slate-300 rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-amber-400"
+                  />
+                </div>
+
+                <div className="flex flex-col sm:flex-row gap-3 mt-8">
+                  <button
+                    type="submit"
+                    className="flex-1 bg-slate-900 hover:bg-blue-900 text-white py-3 rounded-lg flex items-center justify-center gap-2 font-semibold transition"
+                  >
+                    <Save size={18} />
+                    Save Changes
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => navigate("/MyParentFeedback")}
+                    className="flex-1 border border-amber-500 text-slate-800 hover:bg-amber-50 py-3 rounded-lg flex items-center justify-center gap-2 font-semibold transition"
+                  >
+                    <ArrowLeft size={18} />
+                    Back
+                  </button>
+                </div>
+
+              </form>
+            )}
+          </div>
+        </div>
       </div>
 
       {popup.show && (
@@ -409,17 +485,17 @@ function ChangeParentFeedback() {
               />
             )}
 
-            <h2 className="text-2xl font-bold text-gray-800 mb-3">
+            <h2 className="text-2xl font-bold text-slate-800 mb-3">
               {popup.success ? "Success!" : "Error!"}
             </h2>
 
-            <p className="text-gray-600 mb-6">
+            <p className="text-slate-600 mb-6">
               {popup.message}
             </p>
 
             <button
               onClick={handlePopupClose}
-              className="w-full bg-sky-600 hover:bg-sky-700 text-white py-3 rounded-xl font-semibold"
+              className="w-full bg-slate-900 hover:bg-blue-900 text-white py-3 rounded-xl font-semibold"
             >
               OK
             </button>
@@ -427,7 +503,6 @@ function ChangeParentFeedback() {
           </div>
         </div>
       )}
-
     </div>
   );
 }

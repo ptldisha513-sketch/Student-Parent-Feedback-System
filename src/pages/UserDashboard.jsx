@@ -1,3 +1,4 @@
+
 import React from "react";
 import { useNavigate } from "react-router-dom";
 import {
@@ -11,18 +12,28 @@ import {
   LogOut,
   ClipboardCheck,
   CalendarDays,
+  ShieldCheck,
+  ArrowRight,
+  Sparkles,
 } from "lucide-react";
 
 function UserDashboard() {
   const navigate = useNavigate();
 
-  const student = JSON.parse(
-    localStorage.getItem("studentLoginData") || "null"
-  );
+  let student = null;
+  let parent = null;
 
-  const parent = JSON.parse(
-    localStorage.getItem("parentLoginData") || "null"
-  );
+  try {
+    student = JSON.parse(
+      localStorage.getItem("studentLoginData") || "null"
+    );
+
+    parent = JSON.parse(
+      localStorage.getItem("parentLoginData") || "null"
+    );
+  } catch (error) {
+    console.error("Login data error:", error);
+  }
 
   const isStudent = !!student;
   const user = isStudent ? student : parent;
@@ -45,20 +56,26 @@ function UserDashboard() {
     console.error("Feedback error:", error);
   }
 
-  const myFeedback = feedbackList.find((item) => {
-    if (isStudent) {
-      return (
-        String(item.rollNumber) === String(user?.rollNumber) &&
-        item.email?.toLowerCase() === user?.email?.toLowerCase() &&
-        String(item.semester) === String(user?.semester)
-      );
-    }
+  const myFeedback = user
+    ? feedbackList.find((item) => {
+        if (isStudent) {
+          return (
+            String(item.rollNumber || "").trim() ===
+              String(user.rollNumber || "").trim() &&
+            String(item.email || "").trim().toLowerCase() ===
+              String(user.email || "").trim().toLowerCase() &&
+            String(item.semester || "") === String(user.semester || "")
+          );
+        }
 
-    return (
-      String(item.rollNumber) === String(user?.rollNumber) &&
-      item.email?.toLowerCase() === user?.email?.toLowerCase()
-    );
-  });
+        return (
+          String(item.rollNumber || "").trim().toLowerCase() ===
+            String(user.rollNumber || "").trim().toLowerCase() &&
+          String(item.email || "").trim().toLowerCase() ===
+            String(user.email || "").trim().toLowerCase()
+        );
+      })
+    : null;
 
   const submittedDate = myFeedback?.submittedAt
     ? new Date(myFeedback.submittedAt).toLocaleDateString("en-IN", {
@@ -69,157 +86,230 @@ function UserDashboard() {
     : "Date not available";
 
   const handleLogout = () => {
-    if (isStudent) {
-      localStorage.removeItem("studentLoginData");
-    } else {
-      localStorage.removeItem("parentLoginData");
-    }
-
+    localStorage.removeItem("studentLoginData");
+    localStorage.removeItem("parentLoginData");
     navigate("/");
   };
 
   if (!user) {
     return (
-      <div className="min-h-screen flex flex-col justify-center items-center bg-slate-100">
-        <h2 className="text-xl font-bold text-slate-700">
-          Please Login First
-        </h2>
+      <div className="min-h-screen bg-[#f5f7fb] flex items-center justify-center p-5">
+        <div className="bg-white rounded-3xl shadow-xl p-10 text-center max-w-md w-full">
+          <div className="w-16 h-16 bg-[#102746] text-[#e5c96b] rounded-2xl flex items-center justify-center mx-auto mb-5">
+            <ShieldCheck size={34} />
+          </div>
 
-        <button
-          onClick={() => navigate("/")}
-          className="mt-4 bg-blue-700 text-white px-6 py-2 rounded-lg"
-        >
-          Go to Home
-        </button>
+          <h2 className="text-2xl font-bold text-[#102746]">
+            Please Login First
+          </h2>
+
+          <p className="text-gray-500 mt-2">
+            Please login to access your dashboard.
+          </p>
+
+          <button
+            onClick={() => navigate("/")}
+            className="mt-6 bg-[#102746] hover:bg-[#0b192e] text-white px-7 py-3 rounded-xl font-semibold transition"
+          >
+            Go to Home
+          </button>
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-slate-100">
+    <div className="min-h-screen bg-[#f5f7fb]">
 
       {/* Navbar */}
-      <nav className="bg-blue-700 text-white px-5 py-4 flex justify-between items-center shadow">
-        <div className="flex items-center gap-2">
-          {isStudent ? (
-            <GraduationCap size={30} />
-          ) : (
-            <Users size={30} />
-          )}
+      <nav className="bg-[#102746] text-white px-5 md:px-10 py-4 shadow-lg">
+        <div className="max-w-7xl mx-auto flex justify-between items-center gap-3">
 
-          <h1 className="text-lg md:text-xl font-bold">
-            {isStudent ? "Student Dashboard" : "Parents Dashboard"}
-          </h1>
-        </div>
+          <div className="flex items-center gap-3">
+            <div className="w-11 h-11 bg-[#d4af37] text-[#102746] rounded-xl flex items-center justify-center">
+              <GraduationCap size={27} />
+            </div>
 
-        <button
-          onClick={handleLogout}
-          className="flex items-center gap-2 bg-white text-blue-700 px-3 py-2 rounded-lg"
-        >
-          <LogOut size={17} />
-          Logout
-        </button>
-      </nav>
-
-      <main className="max-w-6xl mx-auto p-5 md:p-8">
-
-        {/* Welcome */}
-        <div className="bg-white rounded-2xl p-6 shadow-sm mb-7">
-          <h2 className="text-2xl font-bold text-slate-800">
-            Welcome!
-          </h2>
-
-          <p className="text-slate-500 mt-2">
-            Welcome to the College Feedback Management System.
-          </p>
-        </div>
-
-        {/* Profile */}
-        <h2 className="text-xl font-bold text-slate-800 mb-4">
-          {isStudent ? "Student Information" : "Parent Information"}
-        </h2>
-
-        <div className="grid sm:grid-cols-2 gap-4 mb-8">
-
-          <div className="bg-white rounded-xl p-5 shadow-sm flex gap-4 items-center">
-            <User className="text-blue-700" size={28} />
             <div>
-              <p className="text-sm text-slate-500">
-                {isStudent ? "Roll Number" : "Student Roll Number"}
-              </p>
-              <p className="font-semibold text-slate-800">
-                {user.rollNumber}
+              <h1 className="text-xl font-extrabold tracking-wider">
+                SPARK
+              </h1>
+              <p className="text-[10px] tracking-[3px] text-[#e5c96b]">
+                COLLEGE
               </p>
             </div>
           </div>
 
-          <div className="bg-white rounded-xl p-5 shadow-sm flex gap-4 items-center">
-            <Mail className="text-blue-700" size={28} />
-            <div className="min-w-0">
-              <p className="text-sm text-slate-500">Email Address</p>
-              <p className="font-semibold text-slate-800 break-all">
-                {user.email}
-              </p>
+          <div className="hidden sm:block text-center">
+            <p className="font-semibold text-sm">
+              {isStudent ? "Student Dashboard" : "Parents Dashboard"}
+            </p>
+            <p className="text-xs text-blue-200">
+              LEARN • GROW • EXCEL
+            </p>
+          </div>
+
+          <button
+            onClick={handleLogout}
+            className="flex items-center gap-2 bg-white text-[#102746] hover:bg-[#e5c96b] px-4 py-2.5 rounded-xl font-semibold text-sm transition"
+          >
+            <LogOut size={17} />
+            Logout
+          </button>
+
+        </div>
+      </nav>
+
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+
+        {/* Welcome Banner */}
+        <div className="relative overflow-hidden bg-gradient-to-r from-[#102746] to-[#1c416b] rounded-3xl p-7 md:p-10 text-white shadow-lg mb-9">
+
+          <div className="absolute -right-12 -top-16 w-64 h-64 border border-white/10 rounded-full" />
+          <div className="absolute -right-5 -top-9 w-44 h-44 border border-[#d4af37]/20 rounded-full" />
+
+          <div className="relative z-10">
+            <div className="flex items-center gap-2 text-[#e5c96b] text-sm font-semibold mb-3">
+              <Sparkles size={17} />
+              WELCOME TO SPARK COLLEGE
             </div>
+
+            <h2 className="text-3xl md:text-4xl font-bold">
+              Welcome!
+            </h2>
+
+            <p className="text-blue-100 mt-3 max-w-xl leading-7">
+              {isStudent
+                ? "Your student portal is ready. Share your valuable feedback and help us improve the learning experience."
+                : "Your parent portal is ready. Your valuable suggestions help us build a better educational environment."}
+            </p>
+
+            <p className="text-[#e5c96b] text-sm mt-5 font-semibold tracking-wide">
+              LEARN • GROW • EXCEL
+            </p>
+          </div>
+        </div>
+
+        {/* Profile Heading */}
+        <div className="flex items-center gap-3 mb-5">
+          <div className="w-11 h-11 bg-[#102746] text-[#e5c96b] rounded-xl flex items-center justify-center">
+            {isStudent ? <GraduationCap size={25} /> : <Users size={25} />}
+          </div>
+
+          <div>
+            <h2 className="text-xl font-bold text-[#102746]">
+              {isStudent ? "Student Information" : "Parent Information"}
+            </h2>
+            <p className="text-sm text-gray-500">
+              Your registered account details
+            </p>
+          </div>
+        </div>
+
+        {/* Profile Cards */}
+        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5 mb-10">
+
+          <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100 hover:shadow-md transition">
+            <div className="w-12 h-12 bg-[#102746]/10 text-[#102746] rounded-xl flex items-center justify-center mb-4">
+              <User size={25} />
+            </div>
+
+            <p className="text-sm text-gray-500 mb-1">
+              {isStudent ? "Roll Number" : "Student Roll Number"}
+            </p>
+
+            <p className="font-bold text-lg text-[#102746] break-all">
+              {user.rollNumber}
+            </p>
+          </div>
+
+          <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100 hover:shadow-md transition">
+            <div className="w-12 h-12 bg-[#d4af37]/15 text-[#a27b12] rounded-xl flex items-center justify-center mb-4">
+              <Mail size={25} />
+            </div>
+
+            <p className="text-sm text-gray-500 mb-1">
+              Email Address
+            </p>
+
+            <p className="font-bold text-lg text-[#102746] break-all">
+              {user.email}
+            </p>
           </div>
 
           {isStudent && (
-            <div className="bg-white rounded-xl p-5 shadow-sm flex gap-4 items-center">
-              <BookOpen className="text-blue-700" size={28} />
-              <div>
-                <p className="text-sm text-slate-500">Semester</p>
-                <p className="font-semibold text-slate-800">
-                  Semester {user.semester}
-                </p>
+            <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100 hover:shadow-md transition">
+              <div className="w-12 h-12 bg-[#102746]/10 text-[#102746] rounded-xl flex items-center justify-center mb-4">
+                <BookOpen size={25} />
               </div>
+
+              <p className="text-sm text-gray-500 mb-1">
+                Current Semester
+              </p>
+
+              <p className="font-bold text-lg text-[#102746]">
+                Semester {user.semester}
+              </p>
             </div>
           )}
 
-          <div className="bg-white rounded-xl p-5 shadow-sm flex gap-4 items-center">
-            <ClipboardCheck className="text-blue-700" size={28} />
-            <div>
-              <p className="text-sm text-slate-500">Feedback Status</p>
-              <p
-                className={`font-semibold ${
-                  myFeedback ? "text-green-600" : "text-orange-500"
-                }`}
-              >
-                {myFeedback ? "Submitted" : "Not Submitted"}
-              </p>
+          <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100 hover:shadow-md transition">
+            <div className="w-12 h-12 bg-[#d4af37]/15 text-[#a27b12] rounded-xl flex items-center justify-center mb-4">
+              <ClipboardCheck size={25} />
             </div>
+
+            <p className="text-sm text-gray-500 mb-1">
+              Feedback Status
+            </p>
+
+            <p className={`font-bold text-lg ${
+              myFeedback ? "text-green-600" : "text-orange-500"
+            }`}>
+              {myFeedback ? "Submitted" : "Not Submitted"}
+            </p>
           </div>
 
         </div>
 
         {/* Feedback Section */}
-        <h2 className="text-xl font-bold text-slate-800 mb-4">
-          Feedback Section
-        </h2>
+        <div className="mb-5">
+          <h2 className="text-xl font-bold text-[#102746]">
+            Feedback Section
+          </h2>
 
-        <div className="grid md:grid-cols-2 gap-5">
+          <p className="text-sm text-gray-500 mt-1">
+            Submit and manage your college feedback
+          </p>
+        </div>
 
-          {/* Feedback Submitted Card */}
-          <div className="bg-white p-6 rounded-2xl shadow-sm">
-            <div className="bg-blue-100 w-12 h-12 rounded-xl flex items-center justify-center mb-4">
-              <MessageSquare className="text-blue-700" size={25} />
+        <div className="grid md:grid-cols-2 gap-6">
+
+          {/* Submit Feedback Card */}
+          <div className="bg-white p-7 rounded-3xl shadow-sm border border-gray-100 hover:shadow-lg transition">
+
+            <div className="w-14 h-14 bg-[#102746] text-[#e5c96b] rounded-2xl flex items-center justify-center mb-5">
+              <MessageSquare size={27} />
             </div>
 
-            <h3 className="text-lg font-bold text-slate-800">
+            <h3 className="text-xl font-bold text-[#102746]">
               {myFeedback ? "Feedback Submitted" : "Submit Feedback"}
             </h3>
 
-            <p className="text-slate-500 text-sm mt-2">
+            <p className="text-gray-500 text-sm mt-3 leading-6">
               {myFeedback
-                ? "Your feedback has been successfully submitted."
-                : "Share your valuable feedback about the college."}
+                ? "Your feedback has been successfully submitted. Thank you for sharing your valuable opinion."
+                : "Share your valuable feedback about teaching, facilities and your overall college experience."}
             </p>
 
             {myFeedback ? (
-              <div className="mt-5 flex items-center gap-2 text-green-600 bg-green-50 p-3 rounded-lg">
-                <CalendarDays size={19} />
-                <span className="text-sm font-medium">
-                  Submitted on: {submittedDate}
-                </span>
+              <div className="mt-6 flex items-center gap-3 text-green-700 bg-green-50 border border-green-100 p-4 rounded-xl">
+                <CalendarDays size={21} />
+                <div>
+                  <p className="text-xs text-green-600">Submitted On</p>
+                  <p className="text-sm font-semibold">
+                    {submittedDate}
+                  </p>
+                </div>
               </div>
             ) : (
               <button
@@ -228,25 +318,29 @@ function UserDashboard() {
                     isStudent ? "/StudentFeedback" : "/ParentsFeedback"
                   )
                 }
-                className="w-full mt-5 bg-blue-700 text-white py-3 rounded-lg hover:bg-blue-800 font-semibold"
+                className="w-full mt-6 bg-[#102746] hover:bg-[#0b192e] text-white py-3.5 rounded-xl font-semibold flex items-center justify-center gap-2 transition"
               >
                 Give Feedback
+                <ArrowRight size={18} />
               </button>
             )}
+
           </div>
 
           {/* My Feedback Card */}
-          <div className="bg-white p-6 rounded-2xl shadow-sm">
-            <div className="bg-sky-100 w-12 h-12 rounded-xl flex items-center justify-center mb-4">
-              <Eye className="text-sky-700" size={25} />
+          <div className="bg-white p-7 rounded-3xl shadow-sm border border-gray-100 hover:shadow-lg transition">
+
+            <div className="w-14 h-14 bg-[#d4af37]/20 text-[#a27b12] rounded-2xl flex items-center justify-center mb-5">
+              <Eye size={27} />
             </div>
 
-            <h3 className="text-lg font-bold text-slate-800">
+            <h3 className="text-xl font-bold text-[#102746]">
               My Feedback
             </h3>
 
-            <p className="text-slate-500 text-sm mt-2 mb-5">
-              View your submitted feedback, questions and responses.
+            <p className="text-gray-500 text-sm mt-3 leading-6">
+              View your submitted feedback, questions and responses
+              whenever you need them.
             </p>
 
             <button
@@ -256,21 +350,35 @@ function UserDashboard() {
                   isStudent ? "/MyFeedback" : "/MyParentFeedback"
                 )
               }
-              className={`w-full py-3 rounded-lg font-semibold ${
+              className={`w-full mt-6 py-3.5 rounded-xl font-semibold flex items-center justify-center gap-2 transition ${
                 myFeedback
-                  ? "bg-sky-600 text-white hover:bg-sky-700"
-                  : "bg-slate-200 text-slate-400 cursor-not-allowed"
+                  ? "bg-[#d4af37] hover:bg-[#c19b2e] text-[#102746]"
+                  : "bg-gray-100 text-gray-400 cursor-not-allowed"
               }`}
             >
               View Feedback
+              <Eye size={18} />
             </button>
+
           </div>
 
         </div>
 
-        <p className="text-center text-sm text-slate-500 mt-10">
-          College Feedback Management System
-        </p>
+        {/* Footer */}
+        <footer className="mt-12 pt-6 border-t border-gray-200 text-center">
+          <div className="flex items-center justify-center gap-2 text-[#102746] font-bold">
+            <GraduationCap size={20} />
+            SPARK COLLEGE
+          </div>
+
+          <p className="text-xs text-gray-500 mt-2">
+            LEARN • GROW • EXCEL
+          </p>
+
+          <p className="text-xs text-gray-400 mt-3">
+            Student & Parents Feedback Management System
+          </p>
+        </footer>
 
       </main>
     </div>
