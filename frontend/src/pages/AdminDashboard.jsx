@@ -5,7 +5,7 @@ import {
   Users, GraduationCap, MessageSquare, Search, Trash2,
   LogOut, Home, Star, Eye, X, UserPlus, BookOpen,
   ShieldCheck, ClipboardList, Plus, Pencil, Save,
-  ChevronUp, ChevronDown, ToggleLeft, ToggleRight
+  ChevronUp, ChevronDown, ToggleLeft, ToggleRight, Building2
 } from "lucide-react";
 
 const defaultQuestions = [
@@ -505,6 +505,161 @@ function FormBuilder() {
   );
 }
 
+
+// SINGLE-COLLEGE PROFILE AND CAMPUS FACILITIES
+const defaultCollegeProfile = {
+  collegeName: "SPARK COLLEGE",
+  address: "",
+  pincode: "",
+  email: "",
+  contactNumber: "",
+  website: "",
+  logoUrl: "/spark-logo.jpeg",
+  campusPhoto: "/spark-campus.png",
+  facilities: [
+    { id: "library", name: "Library", image: "/library.png", description: "A quiet space for reading, research and learning." },
+    { id: "computer-lab", name: "Computer Lab", image: "/computer-lab.png", description: "Computer systems for practical learning." },
+    { id: "classrooms", name: "Smart Classrooms", image: "/classrooms.png", description: "Comfortable classrooms for interactive lessons." },
+    { id: "science-lab", name: "Science Lab", image: "/science-lab.png", description: "A space for practical and experimental learning." },
+    { id: "sports", name: "Sports Facilities", image: "/sports.png", description: "Opportunities for sports and physical activities." },
+    { id: "cafeteria", name: "Cafeteria", image: "/cafeteria.png", description: "A welcoming place for students to relax." },
+    { id: "auditorium", name: "Auditorium", image: "/auditorium.png", description: "A venue for events and college activities." },
+    { id: "student-support", name: "Student Support", image: "/student-support.png", description: "Guidance and support for students." },
+  ],
+};
+
+function readCollegeProfile() {
+  try {
+    const saved = JSON.parse(localStorage.getItem("sparkCollegeProfile") || "null");
+    return saved && typeof saved === "object"
+      ? { ...defaultCollegeProfile, ...saved, facilities: Array.isArray(saved.facilities) ? saved.facilities : defaultCollegeProfile.facilities }
+      : defaultCollegeProfile;
+  } catch {
+    return defaultCollegeProfile;
+  }
+}
+
+function CollegeManagement() {
+  const [profile, setProfile] = useState(readCollegeProfile);
+  const [notice, setNotice] = useState("");
+
+  const updateField = (field, value) => setProfile(previous => ({ ...previous, [field]: value }));
+  const updateFacility = (id, field, value) => setProfile(previous => ({
+    ...previous,
+    facilities: previous.facilities.map(item => item.id === id ? { ...item, [field]: value } : item),
+  }));
+
+  const addFacility = () => setProfile(previous => ({
+    ...previous,
+    facilities: [...previous.facilities, {
+      id: `facility-${Date.now()}`, name: "New Facility", image: "/facility.png", description: "Add a short facility description.",
+    }],
+  }));
+
+  const removeFacility = (id) => {
+    if (!window.confirm("Remove this facility from the college profile?")) return;
+    setProfile(previous => ({ ...previous, facilities: previous.facilities.filter(item => item.id !== id) }));
+  };
+
+  const saveProfile = (event) => {
+    event.preventDefault();
+    if (!profile.collegeName.trim()) {
+      setNotice("Please enter the college name.");
+      return;
+    }
+    if (profile.pincode && !/^\d{6}$/.test(profile.pincode.trim())) {
+      setNotice("Pincode must contain exactly 6 digits.");
+      return;
+    }
+    if (profile.email && !/^[^\s@]+@gmail\.com$/i.test(profile.email.trim())) {
+      setNotice("Please enter a valid Gmail address.");
+      return;
+    }
+    localStorage.setItem("sparkCollegeProfile", JSON.stringify(profile));
+    setNotice("College profile and facility details saved in this browser.");
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="rounded-2xl bg-[#0b192e] text-white p-6 md:p-8 border border-[#d4af37]/50">
+        <div className="flex items-center gap-3">
+          <div className="p-3 rounded-xl bg-[#d4af37] text-[#0b192e]"><Building2 size={26} /></div>
+          <div>
+            <h2 className="text-2xl font-bold">College Management</h2>
+            <p className="text-sm text-slate-300 mt-1">Manage the SPARK COLLEGE profile, campus photo and facilities.</p>
+          </div>
+        </div>
+      </div>
+
+      <form onSubmit={saveProfile} className="space-y-6">
+        <section className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 md:p-7">
+          <h3 className="text-lg font-bold text-[#102746] mb-5">College Profile</h3>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {[
+              ["collegeName", "College Name", "SPARK COLLEGE", "text"],
+              ["email", "Gmail Address", "example@gmail.com", "email"],
+              ["contactNumber", "Contact Number", "Enter contact number", "tel"],
+              ["pincode", "Pincode", "6-digit pincode", "text"],
+              ["website", "Website", "https://example.com", "url"],
+              ["logoUrl", "College Logo Path", "/spark-logo.jpeg", "text"],
+              ["campusPhoto", "Campus Photo Path", "/spark-campus.png", "text"],
+            ].map(([field, label, placeholder, type]) => (
+              <div key={field}>
+                <label className="block text-sm font-semibold text-slate-700 mb-2">{label}</label>
+                <input type={type} value={profile[field] || ""} onChange={event => updateField(field, event.target.value)} placeholder={placeholder} className="w-full border border-slate-300 rounded-lg px-4 py-3 outline-none focus:ring-2 focus:ring-[#d4af37]" />
+              </div>
+            ))}
+            <div className="md:col-span-2">
+              <label className="block text-sm font-semibold text-slate-700 mb-2">Full Address</label>
+              <textarea rows={3} value={profile.address || ""} onChange={event => updateField("address", event.target.value)} placeholder="Enter complete college address" className="w-full border border-slate-300 rounded-lg px-4 py-3 outline-none focus:ring-2 focus:ring-[#d4af37]" />
+            </div>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-5">
+            <div className="rounded-xl bg-slate-50 p-3">
+              <p className="text-xs font-semibold text-slate-500 mb-2">LOGO PREVIEW</p>
+              <img src={profile.logoUrl || "/spark-logo.jpeg"} alt="College logo preview" className="h-24 w-full object-contain" onError={event => { event.currentTarget.style.display = "none"; }} />
+            </div>
+            <div className="rounded-xl bg-slate-50 p-3">
+              <p className="text-xs font-semibold text-slate-500 mb-2">CAMPUS PHOTO PREVIEW</p>
+              <img src={profile.campusPhoto || "/spark-campus.png"} alt="Campus preview" className="h-24 w-full object-cover rounded-lg" onError={event => { event.currentTarget.style.display = "none"; }} />
+            </div>
+          </div>
+        </section>
+
+        <section className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 md:p-7">
+          <div className="flex flex-wrap justify-between items-center gap-3 mb-5">
+            <div>
+              <h3 className="text-lg font-bold text-[#102746]">Campus Facilities</h3>
+              <p className="text-sm text-slate-500 mt-1">Edit facility names, descriptions and image paths.</p>
+            </div>
+            <button type="button" onClick={addFacility} className="flex items-center gap-2 rounded-lg bg-[#0b192e] text-[#f5d76e] px-4 py-2.5 font-semibold"><Plus size={18} /> Add Facility</button>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {profile.facilities.map((facility) => (
+              <div key={facility.id} className="border border-slate-200 rounded-xl p-4 space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-sm font-bold text-[#102746]">Facility</span>
+                  <button type="button" onClick={() => removeFacility(facility.id)} className="p-2 rounded-lg text-red-600 hover:bg-red-50" title="Remove facility"><Trash2 size={17} /></button>
+                </div>
+                <input value={facility.name || ""} onChange={event => updateFacility(facility.id, "name", event.target.value)} placeholder="Facility name" className="w-full border rounded-lg px-3 py-2.5" />
+                <input value={facility.image || ""} onChange={event => updateFacility(facility.id, "image", event.target.value)} placeholder="Image path, e.g. /library.png" className="w-full border rounded-lg px-3 py-2.5" />
+                <textarea rows={2} value={facility.description || ""} onChange={event => updateFacility(facility.id, "description", event.target.value)} placeholder="Short description" className="w-full border rounded-lg px-3 py-2.5" />
+                <img src={facility.image} alt={`${facility.name} preview`} className="w-full h-36 object-cover rounded-lg bg-slate-100" onError={event => { event.currentTarget.style.display = "none"; }} />
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <div className="flex flex-wrap items-center gap-3">
+          <button type="submit" className="flex items-center gap-2 bg-[#0b192e] hover:bg-[#102746] text-[#f5d76e] px-6 py-3 rounded-lg font-semibold"><Save size={18} /> Save College Details</button>
+          {notice && <p className="text-sm font-medium text-[#102746]">{notice}</p>}
+        </div>
+      </form>
+      <p className="text-xs text-slate-500">Note: Details are currently saved in this browser using localStorage. Image paths must point to image files inside the frontend/public folder. Shared saving across computers will require the Django and MySQL backend connection.</p>
+    </div>
+  );
+}
+
 function AdminDashboard() {
   const navigate = useNavigate();
 
@@ -687,6 +842,7 @@ function AdminDashboard() {
     { id: "student", label: "Student Feedback", icon: GraduationCap },
     { id: "parents", label: "Parents Feedback", icon: Users },
     { id: "semester", label: "Semester Records", icon: BookOpen },
+    { id: "college", label: "College Management", icon: Building2 },
     { id: "forms", label: "Manage Feedback Forms", icon: ClipboardList },
     ...(isSuperAdmin
       ? [{ id: "admins", label: "Admin Management", icon: ShieldCheck }]
@@ -757,6 +913,7 @@ function AdminDashboard() {
         </aside>
 
         <main className="flex-1 p-4 md:p-8 min-w-0">
+          {activeTab === "college" && <CollegeManagement />}
           {activeTab === "forms" && <FormBuilder />}
 
           {activeTab === "overview" && (

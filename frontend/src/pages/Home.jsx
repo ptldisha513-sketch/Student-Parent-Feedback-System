@@ -192,6 +192,24 @@ function Home() {
         </div>
       </section>
 
+      {/* COLLEGE CAMPUS IMAGE */}
+      <section className="w-full">
+        <img
+          src="/College-campus.jpeg"
+          alt="SPARK College Campus"
+          className="block w-full h-auto"
+        />
+      </section>
+
+      {/* COLLEGE FACILITIES IMAGE */}
+      <section className="w-full">
+        <img
+          src="/Facilities.jpeg"
+          alt="SPARK College Facilities"
+          className="block w-full h-auto"
+        />
+      </section>
+
       {/* ABOUT SECTION */}
       <section id="about" className="max-w-7xl mx-auto px-6 py-20">
         <div className="text-center max-w-3xl mx-auto">
