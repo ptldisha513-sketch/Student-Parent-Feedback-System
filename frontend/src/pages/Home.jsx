@@ -20,9 +20,69 @@ import {
   Monitor,
   School,
   Headphones,
+  FlaskConical,
+  Trophy,
+  BedDouble,
+  Utensils,
+  Presentation,
+  HeartPulse,
+  Trees,
 } from "lucide-react";
 
 function Home() {
+  const facilities = [
+    {
+      icon: <School size={23} />,
+      title: "Smart Classrooms",
+      description: "Modern smart learning environment",
+    },
+    {
+      icon: <Library size={23} />,
+      title: "Well-Equipped Library",
+      description: "Books and learning resources",
+    },
+    {
+      icon: <Monitor size={23} />,
+      title: "Computer Lab",
+      description: "Advanced computer learning",
+    },
+    {
+      icon: <FlaskConical size={23} />,
+      title: "Science Laboratories",
+      description: "Practical science experiments",
+    },
+    {
+      icon: <Trophy size={23} />,
+      title: "Sports Facilities",
+      description: "Sports and physical activities",
+    },
+    {
+      icon: <BedDouble size={23} />,
+      title: "Hostel Facility",
+      description: "Student accommodation",
+    },
+    {
+      icon: <Utensils size={23} />,
+      title: "Cafeteria",
+      description: "Food and refreshments",
+    },
+    {
+      icon: <Presentation size={23} />,
+      title: "Auditorium",
+      description: "Events and presentations",
+    },
+    {
+      icon: <HeartPulse size={23} />,
+      title: "Medical Room",
+      description: "Basic medical assistance",
+    },
+    {
+      icon: <Trees size={23} />,
+      title: "Green Campus",
+      description: "Green and clean environment",
+    },
+  ];
+
   return (
     <div className="min-h-screen bg-slate-50 text-slate-800">
 
@@ -193,19 +253,10 @@ function Home() {
       </section>
 
       {/* COLLEGE CAMPUS IMAGE */}
-      <section className="w-full">
+      <section className="w-full py-8">
         <img
-          src="/College-campus.jpeg"
+          src="/Spark-College-campus.jpeg"
           alt="SPARK College Campus"
-          className="block w-full h-auto"
-        />
-      </section>
-
-      {/* COLLEGE FACILITIES IMAGE */}
-      <section className="w-full">
-        <img
-          src="/Facilities.jpeg"
-          alt="SPARK College Facilities"
           className="block w-full h-auto"
         />
       </section>
@@ -274,6 +325,15 @@ function Home() {
         </div>
       </section>
 
+      {/* COLLEGE FACILITIES IMAGE */}
+      <section className="w-full py-8">
+        <img
+          src="/College-Facilities.jpeg"
+          alt="SPARK College Facilities"
+          className="block w-full h-auto"
+        />
+      </section>
+
       {/* FEATURES SECTION */}
       <section id="services" className="bg-[#f1f5f9] py-20">
         <div className="max-w-7xl mx-auto px-6">
@@ -327,6 +387,7 @@ function Home() {
           </div>
         </div>
       </section>
+
       {/* CONTACT / COLLEGE DETAILS */}
       <section id="contact" className="bg-white py-20">
         <div className="max-w-7xl mx-auto px-6">
@@ -416,54 +477,32 @@ function Home() {
               </div>
             </div>
 
-            {/* FACILITIES */}
+            {/* COLLEGE FACILITIES */}
             <div className="bg-[#f8fafc] border border-slate-200 rounded-3xl p-8 shadow-sm">
               <h3 className="text-xl font-extrabold text-[#102746] mb-7">
                 College Facilities
               </h3>
 
               <div className="space-y-6">
-                <div className="flex items-center gap-4">
-                  <div className="bg-[#102746] text-[#d4af37] p-3 rounded-xl">
-                    <Library size={23} />
-                  </div>
-                  <div>
-                    <h4 className="font-bold text-[#102746]">Library</h4>
-                    <p className="text-sm text-slate-500">Learning resources</p>
-                  </div>
-                </div>
+                {facilities.map((facility, index) => (
+                  <div key={index} className="flex items-center gap-4">
+                    <div className="bg-[#102746] text-[#d4af37] p-3 rounded-xl shrink-0">
+                      {facility.icon}
+                    </div>
 
-                <div className="flex items-center gap-4">
-                  <div className="bg-[#102746] text-[#d4af37] p-3 rounded-xl">
-                    <Monitor size={23} />
+                    <div>
+                      <h4 className="font-bold text-[#102746]">
+                        {facility.title}
+                      </h4>
+                      <p className="text-sm text-slate-500">
+                        {facility.description}
+                      </p>
+                    </div>
                   </div>
-                  <div>
-                    <h4 className="font-bold text-[#102746]">Computer Lab</h4>
-                    <p className="text-sm text-slate-500">Computer learning</p>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-4">
-                  <div className="bg-[#102746] text-[#d4af37] p-3 rounded-xl">
-                    <School size={23} />
-                  </div>
-                  <div>
-                    <h4 className="font-bold text-[#102746]">Classrooms</h4>
-                    <p className="text-sm text-slate-500">Learning environment</p>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-4">
-                  <div className="bg-[#102746] text-[#d4af37] p-3 rounded-xl">
-                    <Headphones size={23} />
-                  </div>
-                  <div>
-                    <h4 className="font-bold text-[#102746]">Student Support</h4>
-                    <p className="text-sm text-slate-500">Student assistance</p>
-                  </div>
-                </div>
+                ))}
               </div>
             </div>
+
           </div>
 
           {/* QUICK LINKS */}
