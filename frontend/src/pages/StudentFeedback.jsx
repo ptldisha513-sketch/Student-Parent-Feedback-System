@@ -1,5 +1,6 @@
 
 import React, { useState } from "react";
+import axios from "axios";
 import { Link, useNavigate } from "react-router-dom";
 import {
   GraduationCap,
@@ -86,6 +87,7 @@ function StudentFeedback() {
 
   const [answers, setAnswers] = useState({});
   const [suggestions, setSuggestions] = useState("");
+  const [submitting, setSubmitting] = useState(false);
 
   const [popup, setPopup] = useState({
     show: false,
@@ -117,8 +119,10 @@ function StudentFeedback() {
     }
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
+
+    if (submitting) return;
 
     if (!loginData || !loginData.rollNumber || !loginData.email) {
       showPopup(false, "Please login first.");
@@ -153,54 +157,22 @@ function StudentFeedback() {
       return;
     }
 
-    let existingData = [];
-
-    try {
-      existingData = JSON.parse(
-        localStorage.getItem("studentFeedback") || "[]"
-      );
-
-      if (!Array.isArray(existingData)) {
-        existingData = existingData?.rollNumber
-          ? [existingData]
-          : [];
-      }
-    } catch (error) {
-      showPopup(false, "Unable to read existing feedback data.");
-      return;
-    }
-
-    const alreadySubmitted = existingData.some(
-      (item) =>
-        String(item.rollNumber || "").trim().toLowerCase() ===
-          loginData.rollNumber.trim().toLowerCase() &&
-        String(item.email || "").trim().toLowerCase() ===
-          loginData.email.trim().toLowerCase() &&
-        String(item.semester || "") === String(loginData.semester)
-    );
-
-    if (alreadySubmitted) {
-      showPopup(false, "You have already submitted feedback for this semester.");
-      return;
-    }
-
     const answerScores = {};
 
     Object.entries(answers).forEach(([index, letter]) => {
       answerScores[index] = ratingValues[letter];
     });
 
+    // Django serializer/model field names use snake_case.
     const feedbackData = {
-      id: `STU-${Date.now()}`,
+      feedback_id: `STU-${Date.now()}`,
       name: student.name.trim(),
-      rollNumber: student.rollNumber.trim(),
+      roll_number: student.rollNumber.trim(),
       email: loginData.email.trim().toLowerCase(),
       department: student.department.trim(),
-      semester: student.semester,
-
-      // Preserve the question and option version used for this submission
+      semester: Number(student.semester),
       questions: questions.map((item) => item.question),
-      questionSnapshot: questions.map((item) => ({
+      question_snapshot: questions.map((item) => ({
         question: item.question,
         options: item.options.map(([letter, label, emoji]) => ({
           letter,
@@ -209,34 +181,64 @@ function StudentFeedback() {
           score: ratingValues[letter],
         })),
       })),
-
-      // Original answer letters are preserved for existing pages
       answers,
-      answerScores,
-
+      answer_scores: answerScores,
       suggestions: suggestions.trim(),
-      submittedAt: new Date().toISOString(),
-      formVersion: 1,
+      submitted_at: new Date().toISOString(),
+      form_version: 1,
     };
 
-    existingData.push(feedbackData);
+    setSubmitting(true);
 
     try {
-      localStorage.setItem(
-        "studentFeedback",
-        JSON.stringify(existingData)
+          await axios.post(
+           "http://127.0.0.1:8000/api/student-feedback/",
+                  feedbackData,
+           {
+                headers: {
+                      "Content-Type": "application/json",
+       },
+           }
+                    );
+      
+
+      showPopup(
+        true,
+        "Your feedback has been submitted successfully!",
+        true
       );
     } catch (error) {
-      console.error("Save feedback error:", error);
-      showPopup(false, "Unable to save feedback. Please try again.");
-      return;
-    }
+      console.error("Submit feedback error:", error);
 
-    showPopup(
-      true,
-      "Your feedback has been submitted successfully!",
-      true
-    );
+      const responseData = error.response?.data;
+      let errorMessage =
+        "Unable to submit feedback. Please check your connection and try again.";
+
+      if (responseData) {
+        if (
+          responseData.non_field_errors ||
+          responseData.roll_number
+        ) {
+          errorMessage =
+            "You have already submitted feedback for this semester.";
+        } else if (responseData.detail) {
+          errorMessage = responseData.detail;
+        } else {
+          errorMessage = Object.entries(responseData)
+            .map(([field, messages]) => {
+              const message = Array.isArray(messages)
+                ? messages.join(" ")
+                : String(messages);
+              return `${field}: ${message}`;
+            })
+            .join(" ");
+        }
+      }
+
+      showPopup(false, errorMessage);
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -488,10 +490,11 @@ function StudentFeedback() {
             {/* Submit Button */}
             <button
               type="submit"
-              className="mt-8 w-full bg-[#102746] hover:bg-[#0b192e] text-white font-bold py-4 rounded-xl flex items-center justify-center gap-3 shadow-lg transition"
+              disabled={submitting}
+              className="mt-8 w-full bg-[#102746] hover:bg-[#0b192e] disabled:opacity-60 disabled:cursor-not-allowed text-white font-bold py-4 rounded-xl flex items-center justify-center gap-3 shadow-lg transition"
             >
               <Send size={20} />
-              Submit Feedback
+              {submitting ? "Submitting..." : "Submit Feedback"}
             </button>
 
             <p className="text-center text-xs text-gray-400 mt-4">
