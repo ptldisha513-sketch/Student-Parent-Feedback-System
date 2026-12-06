@@ -1,0 +1,182 @@
+
+@import "tailwindcss";
+
+@theme {
+  --color-primary: #102746;
+  --color-secondary: #0b192e;
+  --color-accent: #d4af37;
+  --color-gold: #d4af37;
+  --color-light: #f8fafc;
+  --color-dark: #09172b;
+  --color-muted: #64748b;
+  --color-border: #e2e8f0;
+
+  --font-sans: "Inter", "Segoe UI", sans-serif;
+}
+
+:root {
+  font-family: "Inter", "Segoe UI", sans-serif;
+  color: #102746;
+  background: #f8fafc;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  min-width: 320px;
+}
+
+body {
+  margin: 0;
+  padding: 0;
+  min-width: 320px;
+  min-height: 100vh;
+  font-family: "Inter", "Segoe UI", sans-serif;
+  background: #f8fafc;
+  color: #102746;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+  transition: all 0.25s ease;
+}
+
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+img {
+  max-width: 100%;
+  display: block;
+}
+
+input,
+select,
+textarea {
+  outline: none;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  border-color: #d4af37 !important;
+  box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.15);
+}
+
+::selection {
+  background: #f5e7b2;
+  color: #102746;
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #f1f5f9;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #c5a04a;
+  border-radius: 20px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #102746;
+}
+
+/* SPARK College reusable design classes */
+
+.spark-page {
+  min-height: 100vh;
+  background: #f8fafc;
+  color: #102746;
+}
+
+.spark-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  box-shadow: 0 8px 25px rgba(16, 39, 70, 0.06);
+}
+
+.spark-heading {
+  color: #102746;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+}
+
+.spark-gold-text {
+  color: #c5a04a;
+}
+
+.spark-primary-btn {
+  background: #102746;
+  color: #ffffff;
+  border-radius: 10px;
+  font-weight: 600;
+  transition: all 0.25s ease;
+}
+
+.spark-primary-btn:hover {
+  background: #0b192e;
+  transform: translateY(-1px);
+}
+
+.spark-gold-btn {
+  background: #d4af37;
+  color: #102746;
+  border-radius: 10px;
+  font-weight: 700;
+  transition: all 0.25s ease;
+}
+
+.spark-gold-btn:hover {
+  background: #c5a02a;
+  transform: translateY(-1px);
+}
+
+.spark-input {
+  width: 100%;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  padding: 12px 14px;
+  background: #ffffff;
+  color: #102746;
+}
+
+.spark-input:focus {
+  border-color: #d4af37;
+  box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.15);
+}
+
+@media (max-width: 640px) {
+  body {
+    font-size: 14px;
+  }
+
+  .spark-card {
+    border-radius: 12px;
+  }
+}
