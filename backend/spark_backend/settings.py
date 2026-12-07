@@ -82,7 +82,6 @@ if DATABASE_URL:
         )
     }
 else:
-    # Local MySQL database
     DATABASES = {
         "default": {
             "ENGINE": "django.db.backends.mysql",
@@ -129,7 +128,7 @@ MEDIA_ROOT = BASE_DIR / "media"
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
-# GMAIL EMAIL CONFIGURATION
+# EMAIL CONFIGURATION
 EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
 EMAIL_HOST = "smtp.gmail.com"
 EMAIL_PORT = 587
@@ -142,6 +141,7 @@ DEFAULT_FROM_EMAIL = EMAIL_HOST_USER
 CORS_ALLOWED_ORIGINS = [
     "http://localhost:5173",
     "http://127.0.0.1:5173",
+    "https://student-parent-feedback-system-frontend.onrender.com",
 ]
 
 CORS_ALLOW_CREDENTIALS = True
@@ -150,7 +150,7 @@ CORS_ALLOW_CREDENTIALS = True
 CSRF_TRUSTED_ORIGINS = [
     "http://localhost:5173",
     "http://127.0.0.1:5173",
-    "https://*.onrender.com",
+    "https://student-parent-feedback-system-frontend.onrender.com",
 ]
 
 CSRF_COOKIE_NAME = "csrftoken"

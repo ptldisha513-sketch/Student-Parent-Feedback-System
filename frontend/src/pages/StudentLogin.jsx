@@ -7,18 +7,18 @@ import {
   ArrowLeft,
   Mail,
   Lock,
-  User,
   Hash,
   Eye,
   EyeOff,
   ShieldCheck,
-  Send,
   CheckCircle,
   AlertCircle,
   Sparkles,
 } from "lucide-react";
 
-const API_BASE = `${window.location.protocol}//${window.location.hostname}:8000/api/accounts/`;
+// DEPLOYED BACKEND API
+const API_BASE =
+  "https://spark-college-backend.onrender.com/api/accounts/";
 
 const api = axios.create({
   baseURL: API_BASE,
@@ -60,12 +60,12 @@ export default function StudentLogin() {
     password: "",
   });
 
-  const [otp, setOtp] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [showNewPassword, setShowNewPassword] = useState(false);
   const [mode, setMode] = useState("login");
   const [loading, setLoading] = useState(false);
+
   const [popup, setPopup] = useState({
     type: "",
     message: "",
@@ -90,7 +90,10 @@ export default function StudentLogin() {
     const semester = Number(formData.semester);
 
     if (!roll || !email || !formData.semester) {
-      showMessage("error", "Please enter roll number, email and semester.");
+      showMessage(
+        "error",
+        "Please enter roll number, email and semester."
+      );
       return null;
     }
 
@@ -108,12 +111,16 @@ export default function StudentLogin() {
   };
 
   const prepareCSRF = async () => {
-    await api.get("csrf/");
-    const token = getCSRFToken();
+    const response = await api.get("csrf/");
+
+    const token =
+      getCSRFToken() ||
+      response.data?.csrfToken ||
+      response.data?.csrf_token;
 
     if (!token) {
       throw new Error(
-        "CSRF cookie was not received. Check Django CSRF and CORS settings."
+        "CSRF token was not received. Please check backend CSRF and CORS settings."
       );
     }
 
@@ -138,14 +145,17 @@ export default function StudentLogin() {
 
     if (response.data.password_setup_required) {
       setMode("setup");
+
       setFormData((previous) => ({
         ...previous,
         password: details.roll,
       }));
+
       showMessage(
         "success",
         "First login verified. Now create your new password."
       );
+
       return;
     }
 
@@ -165,14 +175,12 @@ export default function StudentLogin() {
     }, 700);
   };
 
-  // =========================================
-  // NORMAL STUDENT LOGIN
-  // =========================================
-
+  // STUDENT LOGIN
   const handleLogin = async (e) => {
     e.preventDefault();
 
     const details = getStudentDetails();
+
     if (!details) return;
 
     if (!formData.password) {
@@ -197,108 +205,12 @@ export default function StudentLogin() {
     }
   };
 
-  // =========================================
-  // SEND REGISTRATION OTP
-  // =========================================
-
-  const handleSendOTP = async () => {
-    const details = getStudentDetails();
-    if (!details) return;
-
-    setLoading(true);
-
-    try {
-      await prepareCSRF();
-
-      const response = await api.post(
-        "student/register/send-otp/",
-        {
-          email: details.email,
-          roll_number: details.roll,
-          semester: details.semester,
-        },
-        getCSRFConfig()
-      );
-
-      setMode("otp");
-      showMessage(
-        "success",
-        response.data.message || "OTP sent to your email."
-      );
-    } catch (error) {
-      showMessage(
-        "error",
-        error.response?.data?.message ||
-          error.message ||
-          "Unable to send OTP."
-      );
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  // =========================================
-  // VERIFY OTP AND CREATE ACCOUNT
-  // =========================================
-
-  const handleVerifyOTP = async (e) => {
-    e.preventDefault();
-
-    const details = getStudentDetails();
-    if (!details) return;
-
-    if (!/^\d{6}$/.test(otp)) {
-      showMessage("error", "Enter the valid 6-digit OTP.");
-      return;
-    }
-
-    setLoading(true);
-
-    try {
-      await prepareCSRF();
-
-      const response = await api.post(
-        "student/register/verify-otp/",
-        {
-          email: details.email,
-          roll_number: details.roll,
-          semester: details.semester,
-          otp,
-        },
-        getCSRFConfig()
-      );
-
-      setFormData((previous) => ({
-        ...previous,
-        password: details.roll,
-      }));
-
-      setMode("setup");
-
-      showMessage(
-        "success",
-        response.data.message ||
-          "Account created. Now set your new password."
-      );
-    } catch (error) {
-      showMessage(
-        "error",
-        error.response?.data?.message ||
-          "OTP verification failed."
-      );
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  // =========================================
-  // SET FIRST LOGIN PASSWORD
-  // =========================================
-
+  // FIRST LOGIN PASSWORD SETUP
   const handlePasswordSetup = async (e) => {
     e.preventDefault();
 
     const details = getStudentDetails();
+
     if (!details) return;
 
     const allowedPasswords = [
@@ -340,10 +252,12 @@ export default function StudentLogin() {
       );
 
       setMode("login");
+
       setFormData((previous) => ({
         ...previous,
         password: newPassword,
       }));
+
       setNewPassword("");
     } catch (error) {
       showMessage(
@@ -358,7 +272,6 @@ export default function StudentLogin() {
 
   const goToLogin = () => {
     setMode("login");
-    setOtp("");
     setNewPassword("");
     setPopup({ type: "", message: "" });
   };
@@ -408,6 +321,7 @@ export default function StudentLogin() {
                 Secure Student Access
               </span>
             </div>
+
             <p className="text-gray-400 text-sm mt-2">
               Your feedback helps us improve the learning experience.
             </p>
@@ -437,16 +351,12 @@ export default function StudentLogin() {
             <h2 className="text-2xl font-bold text-[#102746]">
               {mode === "login"
                 ? "Student Login"
-                : mode === "otp"
-                ? "Verify Your Email"
                 : "Create Your Password"}
             </h2>
 
             <p className="text-gray-500 text-sm mt-2">
               {mode === "login"
                 ? "Enter your details to continue"
-                : mode === "otp"
-                ? "Enter the 6-digit OTP sent to your email"
                 : "Set your first-login password"}
             </p>
           </div>
@@ -465,28 +375,30 @@ export default function StudentLogin() {
               ) : (
                 <AlertCircle size={18} className="shrink-0 mt-0.5" />
               )}
+
               <span>{popup.message}</span>
             </div>
           )}
 
-          {/* COMMON STUDENT DETAILS */}
+          {/* STUDENT DETAILS */}
           <div className="space-y-4">
-
             <div>
               <label className="block text-sm font-semibold text-gray-700 mb-2">
                 Roll Number
               </label>
+
               <div className="relative">
                 <Hash
                   size={18}
                   className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
                 />
+
                 <input
                   name="rollNumber"
                   value={formData.rollNumber}
                   onChange={updateField}
-                  disabled={mode === "otp"}
                   placeholder="Enter your roll number"
+                  disabled={mode === "setup"}
                   className="w-full border border-gray-300 rounded-xl py-3 pl-10 pr-4 text-gray-800 outline-none focus:border-[#d4af37] disabled:bg-gray-100"
                 />
               </div>
@@ -496,18 +408,20 @@ export default function StudentLogin() {
               <label className="block text-sm font-semibold text-gray-700 mb-2">
                 Email Address
               </label>
+
               <div className="relative">
                 <Mail
                   size={18}
                   className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
                 />
+
                 <input
                   type="email"
                   name="email"
                   value={formData.email}
                   onChange={updateField}
-                  disabled={mode === "otp"}
                   placeholder="Enter your email"
+                  disabled={mode === "setup"}
                   className="w-full border border-gray-300 rounded-xl py-3 pl-10 pr-4 text-gray-800 outline-none focus:border-[#d4af37] disabled:bg-gray-100"
                 />
               </div>
@@ -517,19 +431,22 @@ export default function StudentLogin() {
               <label className="block text-sm font-semibold text-gray-700 mb-2">
                 Semester
               </label>
+
               <div className="relative">
                 <GraduationCap
                   size={18}
                   className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
                 />
+
                 <select
                   name="semester"
                   value={formData.semester}
                   onChange={updateField}
-                  disabled={mode === "otp"}
+                  disabled={mode === "setup"}
                   className="w-full border border-gray-300 rounded-xl py-3 pl-10 pr-4 text-gray-800 outline-none focus:border-[#d4af37] disabled:bg-gray-100"
                 >
                   <option value="">Select Semester</option>
+
                   {[1, 2, 3, 4, 5, 6, 7, 8].map((sem) => (
                     <option key={sem} value={sem}>
                       Semester {sem}
@@ -552,6 +469,7 @@ export default function StudentLogin() {
                   size={18}
                   className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
                 />
+
                 <input
                   type={showPassword ? "text" : "password"}
                   name="password"
@@ -560,12 +478,17 @@ export default function StudentLogin() {
                   placeholder="Enter your password"
                   className="w-full border border-gray-300 rounded-xl py-3 pl-10 pr-12 text-gray-800 outline-none focus:border-[#d4af37]"
                 />
+
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
                   className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500"
                 >
-                  {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                  {showPassword ? (
+                    <EyeOff size={18} />
+                  ) : (
+                    <Eye size={18} />
+                  )}
                 </button>
               </div>
 
@@ -576,67 +499,10 @@ export default function StudentLogin() {
               >
                 {loading ? "Please wait..." : "LOGIN"}
               </button>
-
-              <div className="relative my-6">
-                <div className="absolute inset-0 flex items-center">
-                  <div className="w-full border-t border-gray-200" />
-                </div>
-                <div className="relative flex justify-center">
-                  <span className="bg-white px-3 text-sm text-gray-400">
-                    OR
-                  </span>
-                </div>
-              </div>
-
-              <button
-                type="button"
-                onClick={handleSendOTP}
-                disabled={loading}
-                className="w-full border-2 border-[#d4af37] text-[#102746] hover:bg-[#fff9e8] font-semibold py-3 rounded-xl flex items-center justify-center gap-2 transition disabled:opacity-60"
-              >
-                <Send size={18} />
-                {loading ? "Please wait..." : "CREATE ACCOUNT WITH OTP"}
-              </button>
             </form>
           )}
 
-          {/* OTP MODE */}
-          {mode === "otp" && (
-            <form onSubmit={handleVerifyOTP} className="mt-6">
-              <label className="block text-sm font-semibold text-gray-700 mb-2">
-                6-Digit OTP
-              </label>
-
-              <input
-                value={otp}
-                onChange={(e) =>
-                  setOtp(e.target.value.replace(/\D/g, "").slice(0, 6))
-                }
-                maxLength={6}
-                inputMode="numeric"
-                placeholder="Enter OTP"
-                className="w-full border border-gray-300 rounded-xl py-3 px-4 text-center text-xl tracking-[0.5em] text-gray-800 outline-none focus:border-[#d4af37]"
-              />
-
-              <button
-                type="submit"
-                disabled={loading}
-                className="w-full mt-5 bg-[#102746] hover:bg-[#18385f] text-white font-semibold py-3 rounded-xl disabled:opacity-60"
-              >
-                {loading ? "Verifying..." : "VERIFY OTP"}
-              </button>
-
-              <button
-                type="button"
-                onClick={goToLogin}
-                className="w-full mt-3 text-[#102746] font-semibold py-2"
-              >
-                Back to Login
-              </button>
-            </form>
-          )}
-
-          {/* PASSWORD SETUP MODE */}
+          {/* FIRST LOGIN PASSWORD SETUP */}
           {mode === "setup" && (
             <form onSubmit={handlePasswordSetup} className="mt-6">
               <div className="bg-[#fff9e8] border border-[#d4af37]/40 rounded-xl p-4 mb-5">
@@ -644,6 +510,7 @@ export default function StudentLogin() {
                   <Sparkles size={18} />
                   Password Instructions
                 </div>
+
                 <p className="text-sm text-gray-700 mt-2">
                   Your new password must be your roll number followed by
                   exactly one special character: @, #, $, ! or *.
@@ -659,6 +526,7 @@ export default function StudentLogin() {
                   size={18}
                   className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
                 />
+
                 <input
                   type={showNewPassword ? "text" : "password"}
                   value={newPassword}
@@ -666,12 +534,19 @@ export default function StudentLogin() {
                   placeholder="Enter your new password"
                   className="w-full border border-gray-300 rounded-xl py-3 pl-10 pr-12 text-gray-800 outline-none focus:border-[#d4af37]"
                 />
+
                 <button
                   type="button"
-                  onClick={() => setShowNewPassword(!showNewPassword)}
+                  onClick={() =>
+                    setShowNewPassword(!showNewPassword)
+                  }
                   className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500"
                 >
-                  {showNewPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                  {showNewPassword ? (
+                    <EyeOff size={18} />
+                  ) : (
+                    <Eye size={18} />
+                  )}
                 </button>
               </div>
 
