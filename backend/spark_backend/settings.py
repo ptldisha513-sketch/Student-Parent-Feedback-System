@@ -5,9 +5,9 @@ Django settings for spark_backend project.
 
 from pathlib import Path
 import os
+import dj_database_url
 
 BASE_DIR = Path(__file__).resolve().parent.parent
-
 
 # SECURITY
 SECRET_KEY = os.environ.get(
@@ -15,14 +15,14 @@ SECRET_KEY = os.environ.get(
     "django-insecure-demo-key-for-local-development"
 )
 
-DEBUG = True
+DEBUG = os.environ.get("DEBUG", "False").lower() == "true"
 
 ALLOWED_HOSTS = [
     "localhost",
     "127.0.0.1",
     "testserver",
+    ".onrender.com",
 ]
-
 
 # APPLICATIONS
 INSTALLED_APPS = [
@@ -32,15 +32,12 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
-
     "rest_framework",
     "corsheaders",
-
     "accounts",
     "academics",
     "feedback",
 ]
-
 
 # MIDDLEWARE
 MIDDLEWARE = [
@@ -53,7 +50,6 @@ MIDDLEWARE = [
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
-
 
 ROOT_URLCONF = "spark_backend.urls"
 
@@ -74,22 +70,32 @@ TEMPLATES = [
 
 WSGI_APPLICATION = "spark_backend.wsgi.application"
 
+# DATABASE
+DATABASE_URL = os.environ.get("DATABASE_URL")
 
-# MYSQL DATABASE
-DATABASES = {
-    "default": {
-        "ENGINE": "django.db.backends.mysql",
-        "NAME": "spark_feedback_db",
-        "USER": "root",
-        "PASSWORD": os.environ.get("MYSQL_PASSWORD"),
-        "HOST": "localhost",
-        "PORT": "3306",
-        "OPTIONS": {
-            "charset": "utf8mb4",
-        },
+if DATABASE_URL:
+    DATABASES = {
+        "default": dj_database_url.parse(
+            DATABASE_URL,
+            conn_max_age=600,
+            ssl_require=True,
+        )
     }
-}
-
+else:
+    # Local MySQL database
+    DATABASES = {
+        "default": {
+            "ENGINE": "django.db.backends.mysql",
+            "NAME": "spark_feedback_db",
+            "USER": "root",
+            "PASSWORD": os.environ.get("MYSQL_PASSWORD"),
+            "HOST": "localhost",
+            "PORT": "3306",
+            "OPTIONS": {
+                "charset": "utf8mb4",
+            },
+        }
+    }
 
 # PASSWORD VALIDATION
 AUTH_PASSWORD_VALIDATORS = [
@@ -107,17 +113,15 @@ AUTH_PASSWORD_VALIDATORS = [
     },
 ]
 
-
 # LANGUAGE AND TIME
 LANGUAGE_CODE = "en-us"
 TIME_ZONE = "Asia/Kolkata"
-
 USE_I18N = True
 USE_TZ = True
 
-
 # STATIC FILES
 STATIC_URL = "static/"
+STATIC_ROOT = BASE_DIR / "staticfiles"
 
 # MEDIA FILES
 MEDIA_URL = "/media/"
@@ -125,18 +129,14 @@ MEDIA_ROOT = BASE_DIR / "media"
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
-
 # GMAIL EMAIL CONFIGURATION
 EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
 EMAIL_HOST = "smtp.gmail.com"
 EMAIL_PORT = 587
 EMAIL_USE_TLS = True
-
 EMAIL_HOST_USER = os.environ.get("EMAIL_HOST_USER")
 EMAIL_HOST_PASSWORD = os.environ.get("EMAIL_HOST_PASSWORD")
-
 DEFAULT_FROM_EMAIL = EMAIL_HOST_USER
-
 
 # CORS CONFIGURATION
 CORS_ALLOWED_ORIGINS = [
@@ -146,23 +146,22 @@ CORS_ALLOWED_ORIGINS = [
 
 CORS_ALLOW_CREDENTIALS = True
 
-
 # CSRF CONFIGURATION
 CSRF_TRUSTED_ORIGINS = [
     "http://localhost:5173",
     "http://127.0.0.1:5173",
+    "https://*.onrender.com",
 ]
 
 CSRF_COOKIE_NAME = "csrftoken"
 CSRF_COOKIE_HTTPONLY = False
-CSRF_COOKIE_SECURE = False
-CSRF_COOKIE_SAMESITE = "Lax"
+CSRF_COOKIE_SECURE = not DEBUG
+CSRF_COOKIE_SAMESITE = "None" if not DEBUG else "Lax"
 
 SESSION_COOKIE_NAME = "sessionid"
 SESSION_COOKIE_HTTPONLY = True
-SESSION_COOKIE_SECURE = False
-SESSION_COOKIE_SAMESITE = "Lax"
-
+SESSION_COOKIE_SECURE = not DEBUG
+SESSION_COOKIE_SAMESITE = "None" if not DEBUG else "Lax"
 
 # DJANGO REST FRAMEWORK
 REST_FRAMEWORK = {

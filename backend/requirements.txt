@@ -1,3 +1,4 @@
+
 asgiref==3.13.0
 Django==5.2.19
 django-cors-headers==4.9.0
@@ -5,3 +6,10 @@ djangorestframework==3.18.3
 sqlparse==0.6.1
 tzdata==2026.6
 gunicorn
+
+# PostgreSQL - Neon Cloud
+dj-database-url
+psycopg[binary]
+
+# MySQL - Local Development
+PyMySQL==1.2.4
