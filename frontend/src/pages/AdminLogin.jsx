@@ -28,22 +28,14 @@ function generateCaptcha() {
     "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789";
 
   let captcha = "";
+
   for (let i = 0; i < 6; i++) {
     captcha += characters.charAt(
       Math.floor(Math.random() * characters.length)
     );
   }
+
   return captcha;
-}
-
-function getCSRFToken() {
-  const cookie = document.cookie
-    .split("; ")
-    .find((row) => row.startsWith("csrftoken="));
-
-  return cookie
-    ? decodeURIComponent(cookie.substring("csrftoken=".length))
-    : null;
 }
 
 function AdminLogin() {
@@ -66,25 +58,46 @@ function AdminLogin() {
   const [success, setSuccess] = useState("");
   const [loading, setLoading] = useState(false);
 
+  // ==========================================
+  // CAPTCHA REFRESH
+  // ==========================================
+
   const refreshCaptcha = () => {
     setCaptcha(generateCaptcha());
     setCaptchaInput("");
     setError("");
   };
 
+  // ==========================================
+  // CSRF SECURITY TOKEN
+  // Read token from backend JSON response.
+  // Do not depend on document.cookie because
+  // frontend and backend are on different domains.
+  // ==========================================
+
   const getSecurityToken = async () => {
-    await api.get("/csrf/");
-    const token = getCSRFToken();
+    const response = await api.get("/csrf/");
+
+    const token =
+      response.data?.csrfToken ||
+      response.data?.csrf_token;
 
     if (!token) {
-      throw new Error("Security token not found. Please refresh the page.");
+      throw new Error(
+        "Security token not received from server. Please refresh the page."
+      );
     }
 
     return token;
   };
 
+  // ==========================================
+  // ADMIN LOGIN
+  // ==========================================
+
   const handleLogin = async (e) => {
     e.preventDefault();
+
     setError("");
     setSuccess("");
 
@@ -106,6 +119,7 @@ function AdminLogin() {
 
     try {
       setLoading(true);
+
       const csrfToken = await getSecurityToken();
 
       const response = await api.post(
@@ -135,7 +149,9 @@ function AdminLogin() {
       if (err.response?.status === 401) {
         setError("Invalid admin username or password.");
       } else if (err.response?.status === 403) {
-        setError("Security verification failed. Please refresh and try again.");
+        setError(
+          "Security verification failed. Please refresh and try again."
+        );
       } else {
         setError(
           err.response?.data?.message ||
@@ -151,8 +167,13 @@ function AdminLogin() {
     }
   };
 
+  // ==========================================
+  // ADMIN FORGOT PASSWORD - SEND OTP
+  // ==========================================
+
   const handleSendOTP = async (e) => {
     e.preventDefault();
+
     setError("");
     setSuccess("");
 
@@ -163,11 +184,14 @@ function AdminLogin() {
 
     try {
       setLoading(true);
+
       const csrfToken = await getSecurityToken();
 
       const response = await api.post(
         "/admin-forgot-password/",
-        { email: email.trim() },
+        {
+          email: email.trim(),
+        },
         {
           headers: {
             "Content-Type": "application/json",
@@ -180,10 +204,14 @@ function AdminLogin() {
         response.data.message ||
         "If this email belongs to an admin account, an OTP has been sent."
       );
+
       setMode("reset");
     } catch (err) {
+      console.error("Admin forgot password error:", err);
+
       setError(
         err.response?.data?.message ||
+        err.message ||
         "Unable to send OTP. Please check the server and email settings."
       );
     } finally {
@@ -191,8 +219,13 @@ function AdminLogin() {
     }
   };
 
+  // ==========================================
+  // ADMIN RESET PASSWORD
+  // ==========================================
+
   const handleResetPassword = async (e) => {
     e.preventDefault();
+
     setError("");
     setSuccess("");
 
@@ -218,6 +251,7 @@ function AdminLogin() {
 
     try {
       setLoading(true);
+
       const csrfToken = await getSecurityToken();
 
       const response = await api.post(
@@ -250,14 +284,21 @@ function AdminLogin() {
         setSuccess("");
       }, 2500);
     } catch (err) {
+      console.error("Admin password reset error:", err);
+
       setError(
         err.response?.data?.message ||
+        err.message ||
         "Password reset failed. Check the OTP and try again."
       );
     } finally {
       setLoading(false);
     }
   };
+
+  // ==========================================
+  // BACK TO LOGIN
+  // ==========================================
 
   const goToLogin = () => {
     setMode("login");
@@ -268,9 +309,15 @@ function AdminLogin() {
     setConfirmPassword("");
   };
 
+  // ==========================================
+  // UI
+  // ==========================================
+
   return (
     <div className="min-h-screen bg-slate-100 flex items-center justify-center px-4 py-10">
       <div className="w-full max-w-md bg-white rounded-2xl shadow-xl overflow-hidden">
+
+        {/* HEADER */}
 
         <div className="bg-[#101d3a] px-8 py-9 text-center">
           <div className="w-20 h-20 rounded-full bg-white/10 border border-[#d6b45b]/50 flex items-center justify-center mx-auto">
@@ -279,6 +326,7 @@ function AdminLogin() {
 
           <div className="flex items-center justify-center gap-2 mt-5">
             <GraduationCap size={24} className="text-[#e4c36b]" />
+
             <h1 className="text-3xl font-bold text-white">
               SPARK College
             </h1>
@@ -301,16 +349,30 @@ function AdminLogin() {
           </p>
         </div>
 
+        {/* FORM CONTENT */}
+
         <div className="p-8">
+
+          {/* ==================================
+              LOGIN FORM
+          ================================== */}
 
           {mode === "login" && (
             <form onSubmit={handleLogin}>
+
+              {/* USERNAME */}
+
               <div className="mb-5">
                 <label className="block font-semibold text-slate-700 mb-2">
                   Username
                 </label>
+
                 <div className="relative">
-                  <User size={19} className="absolute left-3 top-3.5 text-slate-400" />
+                  <User
+                    size={19}
+                    className="absolute left-3 top-3.5 text-slate-400"
+                  />
+
                   <input
                     type="text"
                     value={username}
@@ -323,12 +385,19 @@ function AdminLogin() {
                 </div>
               </div>
 
+              {/* PASSWORD */}
+
               <div className="mb-2">
                 <label className="block font-semibold text-slate-700 mb-2">
                   Password
                 </label>
+
                 <div className="relative">
-                  <Lock size={19} className="absolute left-3 top-3.5 text-slate-400" />
+                  <Lock
+                    size={19}
+                    className="absolute left-3 top-3.5 text-slate-400"
+                  />
+
                   <input
                     type={showPassword ? "text" : "password"}
                     value={password}
@@ -338,16 +407,23 @@ function AdminLogin() {
                     disabled={loading}
                     className="w-full border border-slate-300 rounded-lg py-3 pl-10 pr-12 focus:outline-none focus:ring-2 focus:ring-[#c6a34a]"
                   />
+
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
                     className="absolute right-3 top-3.5 text-slate-500"
-                    aria-label={showPassword ? "Hide password" : "Show password"}
+                    aria-label={
+                      showPassword ? "Hide password" : "Show password"
+                    }
                   >
-                    {showPassword ? <EyeOff size={19} /> : <Eye size={19} />}
+                    {showPassword
+                      ? <EyeOff size={19} />
+                      : <Eye size={19} />}
                   </button>
                 </div>
               </div>
+
+              {/* FORGOT PASSWORD */}
 
               <div className="text-right mb-5">
                 <button
@@ -362,6 +438,8 @@ function AdminLogin() {
                   Forgot Password?
                 </button>
               </div>
+
+              {/* CAPTCHA */}
 
               <div className="mb-5">
                 <label className="block font-semibold text-slate-700 mb-2">
@@ -396,6 +474,8 @@ function AdminLogin() {
                 />
               </div>
 
+              {/* LOGIN BUTTON */}
+
               <button
                 type="submit"
                 disabled={loading}
@@ -406,8 +486,13 @@ function AdminLogin() {
             </form>
           )}
 
+          {/* ==================================
+              FORGOT PASSWORD FORM
+          ================================== */}
+
           {mode === "forgot" && (
             <form onSubmit={handleSendOTP}>
+
               <p className="text-sm text-slate-600 mb-5">
                 Enter the registered email address linked to your admin account.
                 We will send a password-reset OTP if the account is eligible.
@@ -418,7 +503,11 @@ function AdminLogin() {
               </label>
 
               <div className="relative mb-5">
-                <Mail size={19} className="absolute left-3 top-3.5 text-slate-400" />
+                <Mail
+                  size={19}
+                  className="absolute left-3 top-3.5 text-slate-400"
+                />
+
                 <input
                   type="email"
                   value={email}
@@ -450,17 +539,29 @@ function AdminLogin() {
             </form>
           )}
 
+          {/* ==================================
+              RESET PASSWORD FORM
+          ================================== */}
+
           {mode === "reset" && (
             <form onSubmit={handleResetPassword}>
+
               <p className="text-sm text-slate-600 mb-5">
                 Enter the OTP sent to your registered email and choose a new password.
               </p>
 
+              {/* REGISTERED EMAIL */}
+
               <label className="block font-semibold text-slate-700 mb-2">
                 Registered Email
               </label>
+
               <div className="relative mb-4">
-                <Mail size={19} className="absolute left-3 top-3.5 text-slate-400" />
+                <Mail
+                  size={19}
+                  className="absolute left-3 top-3.5 text-slate-400"
+                />
+
                 <input
                   type="email"
                   value={email}
@@ -471,17 +572,26 @@ function AdminLogin() {
                 />
               </div>
 
+              {/* OTP */}
+
               <label className="block font-semibold text-slate-700 mb-2">
                 6-Digit OTP
               </label>
+
               <div className="relative mb-4">
-                <KeyRound size={19} className="absolute left-3 top-3.5 text-slate-400" />
+                <KeyRound
+                  size={19}
+                  className="absolute left-3 top-3.5 text-slate-400"
+                />
+
                 <input
                   type="text"
                   inputMode="numeric"
                   maxLength={6}
                   value={otp}
-                  onChange={(e) => setOtp(e.target.value.replace(/\D/g, ""))}
+                  onChange={(e) =>
+                    setOtp(e.target.value.replace(/\D/g, ""))
+                  }
                   placeholder="Enter OTP"
                   autoComplete="one-time-code"
                   disabled={loading}
@@ -489,11 +599,18 @@ function AdminLogin() {
                 />
               </div>
 
+              {/* NEW PASSWORD */}
+
               <label className="block font-semibold text-slate-700 mb-2">
                 New Password
               </label>
+
               <div className="relative mb-4">
-                <Lock size={19} className="absolute left-3 top-3.5 text-slate-400" />
+                <Lock
+                  size={19}
+                  className="absolute left-3 top-3.5 text-slate-400"
+                />
+
                 <input
                   type={showPassword ? "text" : "password"}
                   value={newPassword}
@@ -503,21 +620,33 @@ function AdminLogin() {
                   disabled={loading}
                   className="w-full border border-slate-300 rounded-lg py-3 pl-10 pr-12 focus:outline-none focus:ring-2 focus:ring-[#c6a34a]"
                 />
+
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
                   className="absolute right-3 top-3.5 text-slate-500"
-                  aria-label={showPassword ? "Hide password" : "Show password"}
+                  aria-label={
+                    showPassword ? "Hide password" : "Show password"
+                  }
                 >
-                  {showPassword ? <EyeOff size={19} /> : <Eye size={19} />}
+                  {showPassword
+                    ? <EyeOff size={19} />
+                    : <Eye size={19} />}
                 </button>
               </div>
+
+              {/* CONFIRM PASSWORD */}
 
               <label className="block font-semibold text-slate-700 mb-2">
                 Confirm New Password
               </label>
+
               <div className="relative mb-5">
-                <Lock size={19} className="absolute left-3 top-3.5 text-slate-400" />
+                <Lock
+                  size={19}
+                  className="absolute left-3 top-3.5 text-slate-400"
+                />
+
                 <input
                   type="password"
                   value={confirmPassword}
@@ -529,6 +658,8 @@ function AdminLogin() {
                 />
               </div>
 
+              {/* RESET BUTTON */}
+
               <button
                 type="submit"
                 disabled={loading}
@@ -536,6 +667,8 @@ function AdminLogin() {
               >
                 {loading ? "Resetting Password..." : "Reset Password"}
               </button>
+
+              {/* REQUEST NEW OTP */}
 
               <button
                 type="button"
@@ -553,17 +686,23 @@ function AdminLogin() {
             </form>
           )}
 
+          {/* ERROR MESSAGE */}
+
           {error && (
             <div className="bg-red-50 border border-red-200 text-red-600 p-3 rounded-lg text-sm mt-5">
               {error}
             </div>
           )}
 
+          {/* SUCCESS MESSAGE */}
+
           {success && (
             <div className="bg-green-50 border border-green-200 text-green-700 p-3 rounded-lg text-sm mt-5">
               {success}
             </div>
           )}
+
+          {/* BACK TO HOME */}
 
           <button
             type="button"
@@ -585,3 +724,4 @@ function AdminLogin() {
 }
 
 export default AdminLogin;
+
