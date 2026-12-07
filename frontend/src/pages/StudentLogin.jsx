@@ -28,24 +28,11 @@ const api = axios.create({
   },
 });
 
-const getCSRFToken = () => {
-  const cookies = document.cookie.split(";");
-
-  for (const cookie of cookies) {
-    const [name, ...value] = cookie.trim().split("=");
-
-    if (name === "csrftoken") {
-      return decodeURIComponent(value.join("="));
-    }
-  }
-
-  return "";
-};
-
-const getCSRFConfig = () => ({
+// CSRF CONFIGURATION
+const getCSRFConfig = (token) => ({
   withCredentials: true,
   headers: {
-    "X-CSRFToken": getCSRFToken(),
+    "X-CSRFToken": token,
     "Content-Type": "application/json",
   },
 });
@@ -110,11 +97,11 @@ export default function StudentLogin() {
     return { roll, email, semester };
   };
 
+  // GET CSRF TOKEN FROM BACKEND JSON RESPONSE
   const prepareCSRF = async () => {
     const response = await api.get("csrf/");
 
     const token =
-      getCSRFToken() ||
       response.data?.csrfToken ||
       response.data?.csrf_token;
 
@@ -127,7 +114,8 @@ export default function StudentLogin() {
     return token;
   };
 
-  const finishLogin = async (password) => {
+  // COMPLETE STUDENT LOGIN
+  const finishLogin = async (password, csrfToken) => {
     const details = getStudentDetails();
 
     if (!details) return;
@@ -140,7 +128,7 @@ export default function StudentLogin() {
         semester: details.semester,
         password,
       },
-      getCSRFConfig()
+      getCSRFConfig(csrfToken)
     );
 
     if (response.data.password_setup_required) {
@@ -170,9 +158,7 @@ export default function StudentLogin() {
 
     showMessage("success", "Login successful!");
 
-    setTimeout(() => {
-      navigate("/UserDashboard");
-    }, 700);
+    navigate("/UserDashboard");
   };
 
   // STUDENT LOGIN
@@ -191,8 +177,9 @@ export default function StudentLogin() {
     setLoading(true);
 
     try {
-      await prepareCSRF();
-      await finishLogin(formData.password);
+      const csrfToken = await prepareCSRF();
+
+      await finishLogin(formData.password, csrfToken);
     } catch (error) {
       showMessage(
         "error",
@@ -232,7 +219,7 @@ export default function StudentLogin() {
     setLoading(true);
 
     try {
-      await prepareCSRF();
+      const csrfToken = await prepareCSRF();
 
       const response = await api.post(
         "student/set-initial-password/",
@@ -243,7 +230,7 @@ export default function StudentLogin() {
           temporary_password: details.roll,
           new_password: newPassword,
         },
-        getCSRFConfig()
+        getCSRFConfig(csrfToken)
       );
 
       showMessage(
@@ -263,6 +250,7 @@ export default function StudentLogin() {
       showMessage(
         "error",
         error.response?.data?.message ||
+          error.message ||
           "Unable to set password."
       );
     } finally {

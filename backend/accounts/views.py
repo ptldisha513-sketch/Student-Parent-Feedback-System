@@ -12,6 +12,7 @@ from django.core.mail import send_mail
 from django.core.validators import validate_email
 from django.db import transaction, IntegrityError
 from django.http import JsonResponse
+from django.middleware.csrf import get_token
 from django.utils import timezone
 from django.views.decorators.csrf import ensure_csrf_cookie, csrf_protect
 from django.views.decorators.http import require_GET, require_POST
@@ -83,15 +84,20 @@ def valid_contact_number(contact_number):
 
 
 # ==================================================
-# CSRF
+# CSRF TOKEN
 # ==================================================
 
 @ensure_csrf_cookie
 @require_GET
 def csrf_token_view(request):
-    return JsonResponse({
-        "message": "CSRF cookie set successfully."
+    token = get_token(request)
+
+    response = JsonResponse({
+        "message": "CSRF cookie set successfully.",
+        "csrfToken": token,
     })
+
+    return response
 
 
 # ==================================================
@@ -491,6 +497,12 @@ def student_set_initial_password_view(request):
             status=400,
         )
 
+    if semester < 1 or semester > 8:
+        return JsonResponse(
+            {"message": "Semester must be between 1 and 8."},
+            status=400,
+        )
+
     allowed_passwords = {
         f"{roll_number}{character}"
         for character in STUDENT_PASSWORD_SPECIAL_CHARACTERS
@@ -577,10 +589,6 @@ def student_set_initial_password_view(request):
 
 # ==================================================
 # PARENT LOGIN - AUTOMATIC ACCOUNT CREATION
-#
-# No separate registration form.
-# First login creates ParentAccount in MySQL.
-# Required: email, roll_number, contact_number, password.
 # ==================================================
 
 @csrf_protect
