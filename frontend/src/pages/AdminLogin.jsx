@@ -16,7 +16,7 @@ import {
   ArrowLeft,
 } from "lucide-react";
 
-const API_URL = "http://localhost:8000/api/accounts";
+const API_URL = "https://spark-college-backend.onrender.com/api/accounts";
 
 const api = axios.create({
   baseURL: API_URL,

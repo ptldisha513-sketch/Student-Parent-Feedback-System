@@ -192,7 +192,7 @@ function StudentFeedback() {
 
     try {
           await axios.post(
-           "http://127.0.0.1:8000/api/student-feedback/",
+           "https://spark-college-backend.onrender.com/api/student-feedback/",
                   feedbackData,
            {
                 headers: {

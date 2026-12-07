@@ -17,8 +17,8 @@ import {
   Sparkles,
 } from "lucide-react";
 
-const STUDENT_API_URL = "http://127.0.0.1:8000/api/student-feedback/";
-const PARENT_API_URL = "http://127.0.0.1:8000/api/student-feedback/parent/";
+const STUDENT_API_URL = "https://spark-college-backend.onrender.com/api/student-feedback/";
+const PARENT_API_URL = "https://spark-college-backend.onrender.com/api/student-feedback/parent/";
 
 function UserDashboard() {
   const navigate = useNavigate();

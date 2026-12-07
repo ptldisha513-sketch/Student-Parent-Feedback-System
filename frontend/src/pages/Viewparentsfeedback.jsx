@@ -12,7 +12,7 @@ import {
   RefreshCw,
 } from "lucide-react";
 
-const API_URL = "http://127.0.0.1:8000/api/student-feedback/parent/";
+const API_URL = "https://spark-college-backend.onrender.com/api/student-feedback/parent/";
 
 const normalize = (value) =>
   String(value ?? "").trim().toLowerCase();

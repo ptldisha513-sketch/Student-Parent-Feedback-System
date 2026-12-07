@@ -11,7 +11,7 @@ import {
   Star,
 } from "lucide-react";
 
-const API_URL = "http://localhost:8000/api/student-feedback/";
+const API_URL = "https://spark-college-backend.onrender.com/api/student-feedback/";
 
 const defaultQuestions = [
   "How would you rate the overall teaching quality?",

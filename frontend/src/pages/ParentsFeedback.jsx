@@ -13,7 +13,7 @@ import {
   Lightbulb,
 } from "lucide-react";
 
-const API_URL = "http://127.0.0.1:8000/api/student-feedback/parent/";
+const API_URL = "https://spark-college-backend.onrender.com/api/student-feedback/parent/";
 
 const emojiOptions = [
   { id: "A", labelIndex: 0, emoji: "🌟", score: 5 },

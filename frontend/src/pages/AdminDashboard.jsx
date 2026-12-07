@@ -8,7 +8,7 @@ import {
   ChevronUp, ChevronDown, ToggleLeft, ToggleRight, Building2
 } from "lucide-react";
 
-const API_BASE = "http://localhost:8000/api";
+const API_BASE = "https://spark-college-backend.onrender.com/api";
 
 const defaultQuestions = [
   "How would you rate the overall teaching quality?",
